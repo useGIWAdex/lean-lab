@@ -1,8 +1,12 @@
+![Lean Lab: Solana programs with proofs](images/banner.jpg)
+
 # Lean Lab
 
 Experiments in writing Solana programs in [Lean 4](https://lean-lang.org), where the promises of a program can be proved and not only tested. We compile with [lean-svm](https://github.com/aeyakovenko/lean-svm).
 
 A test tries many cases. A proof covers all of them. We want to know how much of a real program can be proved today, what it costs, and what is still left to trust.
+
+The sign on the coins, `⊢`, is Lean's own: it stands before the thing that has to be proved.
 
 ## Experiments
 

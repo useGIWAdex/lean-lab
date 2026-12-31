@@ -70,4 +70,8 @@ npm install
 npm test
 ```
 
-Versions: Lean 4.36.0, lean-svm `1e4b405`, LiteSVM 1.6.6. The compiled file we measured is in `build/`.
+Versions: Lean 4.36.0, lean-svm `1e4b405`, LiteSVM 1.6.6. The compiled file we measured is in `build/`. It is byte for byte the program on the test network, and its SHA-256 is:
+
+```
+e27bac0f2e8a50294e97c0d63e6b922da7c08e2497f6173848bd0037c5bb10f8
+```
