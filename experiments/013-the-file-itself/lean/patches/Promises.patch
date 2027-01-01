@@ -104,11 +104,12 @@
    split at run
 --- a/Promises/Whole/Start.lean
 +++ b/Promises/Whole/Start.lean
-@@ -148,6 +148,7 @@
-   simp only [beq_self_eq_true, ↓reduceIte] at hBranch
-   replace hBranch := wrapPrefix b (k := 4) (body := fun a0 pid p l => launch a0 pid p l) hBranch
-   unfold launch requireTokenOwned at hBranch
-+  obtain ⟨_, hBranch⟩ := SymExec.step_require hBranch
-   svm_peel_prefix hBranch with b
-   have h4 : 4 ≤ metas.length := by simpa only [TxSlotBundle.specs, txAccSpecs_length] using h_count
-   have sp : 104 ≤ b.sPre.stackSp.toNat := (room0 b (n := 104) (by decide)).1
+@@ -273,7 +273,7 @@
+     rw [← bytes 0 (by omega), show UInt64.ofNat 0 = 0 from rfl, UInt64.add_zero]; exact fb
+   have iz : ix.size = 36 := by
+     have hh := size_of_len (n := ix.size) rfl (by have := bounds.2.2; omega)
+-    rw [hh]; exact congrArg UInt64.toNat h_guard_1
++    rw [hh]; exact congrArg UInt64.toNat h_guard_2
+   have i1 : b.sPre.readU8 (afterAccsPtr ACC_MEM_LO b.specs + 8 + 1) = byteArrayRead ix 1 :=
+     ChainLiveness.serializeTx_ix_readU8 c metas signers ix progId bounds 1 (by omega)
+   have i2 : b.sPre.readU8 (afterAccsPtr ACC_MEM_LO b.specs + 8 + 2) = byteArrayRead ix 2 :=
