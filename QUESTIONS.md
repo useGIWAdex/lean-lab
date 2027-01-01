@@ -9,11 +9,12 @@
 **For later experiments**
 
 - What has to be true of somebody else's pool, its program and its upgrade key included, before a coin may move there? For a pool of our own we have it: [009](experiments/009-pool).
-- Can one instruction move a curve to its pool, so that nobody chooses the amounts?
+- Can we prove that nobody profits from buying, graduating a coin and selling back? In [010](experiments/010-graduation-in-place) it is tested.
 - How large can a program get before the proofs take too long to check?
 
 **Answered**
 
+- Can one instruction turn a curve into its pool, so that nobody chooses the amounts? Yes, and no money has to move: [010](experiments/010-graduation-in-place).
 - Can an honest owner always get their coins out? Yes, unless the coin's issuer freezes them: [002](experiments/002-lock), [004](experiments/004-vesting) and [008](experiments/008-vault).
 - What does it cost to prove that a program accepts an honest request, and not only what it does when it accepts? About 480 lines for a sale, 1,040 for a buy and 620 for a launch: [001](experiments/001-launchpad).
 - Can coins come free little by little, with a proof? Yes: [004](experiments/004-vesting).

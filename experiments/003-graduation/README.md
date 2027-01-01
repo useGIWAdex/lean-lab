@@ -4,7 +4,7 @@
 
 **Short answer.** Yes, they can still sell any amount. But the promise gets weaker. On our curve, all holders together get back all the SOL the curve took in. After the move they get 79 % of it, and the other 21 % stays in the pool for good.
 
-These are proofs about the rules. [009](../009-pool) is a real pool program with the same formula. There is no program for the move itself yet.
+These are proofs about the rules. [009](../009-pool) is a real pool program with the same formula. In [010](../010-graduation-in-place) the curve turns into such a pool without moving anything.
 
 ## The setting
 
