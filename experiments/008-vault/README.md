@@ -4,7 +4,7 @@
 
 **Short answer.** Yes, within a limit. Only the owner can take money out. The bot's key can only move a limited amount at a time into a till that belongs to the same program, and trade from there. So there is a limit for a whole day too. What is in the till can still be lost to bad trades.
 
-This is a study for [Daemok](https://giwadex.com/daemok), our crew of trading bots. Daemok doesn't use it: it trades with practice money. The program is not audited and not on any network.
+This is a study for [Daemok](https://giwadex.com/daemok), our crew of trading bots. Daemok doesn't use it: it trades with practice money. The program is not audited and only on the test network.
 
 ## The vault
 
@@ -50,6 +50,30 @@ There is no `sorry`. The theorems depend only on `propext`, `Classical.choice` a
 
 921 checks, 0 wrong. The program is 14,392 bytes.
 
+## On the test network
+
+On January 1, 2027 a bot traded through a vault on Solana's test network. It did what it may do, and tried what it may not. [`client/devnet.mjs`](client/devnet.mjs) sent these and checked every balance in between:
+
+| Step | The network's answer |
+| --- | --- |
+| The owner makes a vault: 0.05 SOL at most, once in 2 hours | [accepted](https://explorer.solana.com/tx/3ZfVALFEbPeYmDSzZ2576Y9NwX784Cos4AcccvLCRoBj6CDhQ4FY7G4P6bomsqUJno83UYG6esFUEhctNzb8jZVq?cluster=devnet) |
+| The owner puts SOL in | [accepted](https://explorer.solana.com/tx/CGTRVHb2mfFuXJkz5gejP8Kz7Nkjo8tXDjn1pk6EopGL5z8JvfzwpH6Y1y6n9KC3syiK8imbCfMS8TV4gbNqdRq?cluster=devnet) |
+| The bot moves one lamport more than the limit | [refused](https://explorer.solana.com/tx/3nCmE5tGVfWyvbW2awH9nsCYqnANG2PFB6svg63ez6CDS5uiFx2sGKcw8cu7QwknyBphMCzwKsH85VGu9SrbmcKh?cluster=devnet) |
+| The bot moves the limit to the till | [accepted](https://explorer.solana.com/tx/5rjFE2Yq8hTKwB3n9ALYEgskeTmkcosm8HHcPaSso6U43SwTkbasycpzdZ4Ga9x3awc5m6o3B5kizENrWwdjyGYD?cluster=devnet) |
+| The bot moves more in the same 2 hours | [refused](https://explorer.solana.com/tx/3jHXfhi4Va3DZq5NzJLikzCos8keqv1kTa3zevEhUQ6fkszRedwd6bKvBanRNk5GayXXLKGh1zLZPRQ5nt95a4cB?cluster=devnet) |
+| The bot buys | [accepted](https://explorer.solana.com/tx/rYczsybJf9PZTzRSofTfMjewqwcnEQK9AeaSWYfZyFPPqA8ZDamjVva144Y1UdR6BLtzK95iyBARpRYKhNEaoLc?cluster=devnet) |
+| The bot withdraws from the vault | [refused](https://explorer.solana.com/tx/2DU6WHTRne7jjyX16wiZvLG525YfkngYovB1xqtb5bAUPcZJdxToHFEZGvpY6ag8vbYp4bNb2gmbHKYb4nHjywUq?cluster=devnet) |
+| The bot takes the coins | [refused](https://explorer.solana.com/tx/dxpAHANDBwJYujcmxV54efyxmsDRSL5BpkoH6sTGQtjq1QFZp2hg2EsrWSHUmdKJSZxENuMuNoz6TvsJdj8F3wd?cluster=devnet) |
+| The bot raises its own limit | [refused](https://explorer.solana.com/tx/2NzeveDfYn5myuj4E2uvdhGQX1DwYwih44aGWa9QDPyPoLAeqrez7ZH7uP3GPACsFZMkRH7QQQBjkBDL5wrpxnTj?cluster=devnet) |
+| The bot sells everything | [accepted](https://explorer.solana.com/tx/558Zh9VbEEMi4BF9Ch2t3qgDYsFbYkUu4oj5NLqLDV2fM6wciLCaRUtSEQhafUfoJeFFpxAv1Rvus3BUUQJsdcsZ?cluster=devnet) |
+| The bot puts the SOL back into the vault | [accepted](https://explorer.solana.com/tx/5MzEaZY35vVfbRTj42FV28vrjRaDqKv34XEeUwpqPDiWbSdoonZFs5JaAGqjHTfqy4VLYLGeq2cFf6Ax4p85pGy5?cluster=devnet) |
+
+The bot's own wallet held 0 SOL before and after. A full round trip cost the vault 0.000597 SOL, which is the launchpad's 1 % fee on both sides.
+
+- Program: [`C6dEVukJhJjgraz9Pdsxd3xrcTJdX4LBVUgmwomMGn2p`](https://explorer.solana.com/address/C6dEVukJhJjgraz9Pdsxd3xrcTJdX4LBVUgmwomMGn2p?cluster=devnet), byte for byte `build/vault.so`
+- Vault: [`5P5uU2mpjgWsmABpHcLs9E3w39MYNj5EJSTiA8Wo5Uv2`](https://explorer.solana.com/address/5P5uU2mpjgWsmABpHcLs9E3w39MYNj5EJSTiA8Wo5Uv2?cluster=devnet)
+- Bot: [`5eiMTHwarWnecGh1Vu1EkcqJ8gvyRgYkhYQL3XeTpXnV`](https://explorer.solana.com/address/5eiMTHwarWnecGh1Vu1EkcqJ8gvyRgYkhYQL3XeTpXnV?cluster=devnet)
+
 ## What a stolen bot key can still do
 
 The vault limits how much is at risk. It doesn't make trades good. A thief with the trader's key could buy a worthless coin of their own with everything in the till, and draw `max` again after every `gap`, until the owner sets a new trader. `day_limit` says how much that is in a day. So the limits have to be small enough to lose.
@@ -60,7 +84,7 @@ The vault limits how much is at risk. It doesn't make trades good. A thief with 
 - **That another vault can't sign for this till.** This needs two different vaults never to share an address, which comes from SHA-256.
 - **The network's own rule for a deposit.** `withdraw_accepted` is about the program, which asks that at least one lamport stays. The network also refuses to leave an account with less than its storage deposit. So the owner can take everything above that deposit.
 - **A limit on what is already in the till.** `day_limit` is about the vault. SOL and coins that are in the till at the start of the day come on top.
-- **The upgrade key.** Whoever can replace the program can replace its rules.
+- **The upgrade key.** Whoever can replace the program can replace its rules. On the test network we still hold that key.
 
 ## Assumed
 
