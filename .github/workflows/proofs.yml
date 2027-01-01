@@ -438,3 +438,17 @@ jobs:
           node-version: 22
       - name: Every transaction of our tests in both engines
         run: experiments/012-second-engine/run.sh
+
+  sbpf-on-6502:
+    name: 014 sBPF on a 6502
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ca65, which has to make the same ROM as our assembler
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq cc65
+      - name: The chip, the ROM and every recorded call
+        run: experiments/014-sbpf-on-6502/run.sh
