@@ -7,5 +7,8 @@ open Vault
 #print axioms outsiders
 #print axioms without_owner
 #print axioms coins_move
+#print axioms loss_over_time
+#print axioms day_limit
+#print axioms daemoks_day
 #print axioms withdraw_accepted
 #print axioms Example.accepted
