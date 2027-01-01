@@ -10,10 +10,12 @@
 
 - What has to be true of somebody else's pool, its program and its upgrade key included, before a coin may move there? For a pool of our own we have it: [009](experiments/009-pool).
 - Can we prove that nobody profits from buying, graduating a coin and selling back? In [010](experiments/010-graduation-in-place) it is tested.
+- Can the 64-bit arithmetic of the 6502 interpreter in [014](experiments/014-sbpf-on-6502) be proved, and not only tested?
 - How large can a program get before the proofs take too long to check?
 
 **Answered**
 
+- Can an 8-bit chip with 32 KiB of memory run our programs, with the same results and the same compute units? Yes, in a simulator and without calls of other programs: [014](experiments/014-sbpf-on-6502).
 - Do our programs do the same in an engine that somebody else wrote? Yes, in all the transactions of our tests: [012](experiments/012-second-engine).
 - Can one proof cover every choice that a creator makes at a launch? Yes, if the choices are part of the theorem: [011](experiments/011-promises).
 - Can one instruction turn a curve into its pool, so that nobody chooses the amounts? Yes, and no money has to move: [010](experiments/010-graduation-in-place).

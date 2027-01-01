@@ -4,8 +4,8 @@ const here = path.dirname(fileURLToPath(import.meta.url)), bin = process.env.REF
 const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
 
 /** jobs: { code, call } with a call as Board.load takes it. Returns one line for each job that differs, and the boards' numbers. */
-export function compare(jobs, each = () => {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jobs-")), bad = [], code = rom().bytes;
+export function compare(jobs, each = () => {}, code = rom().bytes, limit = 3e9) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jobs-")), bad = [];
   try {
     for (let s = 0; s < jobs.length; s += 2000) {
       const some = jobs.slice(s, s + 2000), parts = [u32(some.length)];
@@ -13,7 +13,7 @@ export function compare(jobs, each = () => {}) {
       fs.writeFileSync(path.join(dir, "jobs"), Buffer.concat(parts)); const lines = execFileSync(bin, [path.join(dir, "jobs")], { maxBuffer: 1 << 28 }).toString().trim().split("\n");
       some.forEach((j, i) => {
         if (lines[i].startsWith("refused")) { bad.push({ i: s + i, why: lines[i] }); return; }
-        const [how, used, regs, sum] = lines[i].split(" "), b = new Board(code, j.code).load(j.call); b.run(3e9); const r = b.result, why = [];
+        const [how, used, regs, sum] = lines[i].split(" "), b = new Board(code, j.code).load(j.call); b.run(limit); const r = b.result, why = [];
         if (r.status !== +how) why.push(`${r.how}, Solana ${Board.ENDS[how] || how}`); else if (r.used !== +used) why.push(`${r.used} units, Solana ${used}`);
         else if (r.status === 1 || r.status === 14) { const mine = Array.from({ length: 11 }, (_, k) => b.reg(k).toString(16)).join(","); if (mine !== regs) why.push(`registers ${mine}, Solana ${regs}`); if (sums(b) !== sum) why.push("the memory differs"); }
         if (b.cpu.bad) why.push("wrote into the ROM"); if (why.length) bad.push({ i: s + i, why: why.join("; ") }); each(j, b, r);

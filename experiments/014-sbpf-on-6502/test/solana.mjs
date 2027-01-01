@@ -16,5 +16,7 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".json") && (!only.
   }
   table.push({ name: prog[j.cases[0].so].name, set: j.name, refused: cyc.no.length, accepted: cyc.ok.length, wrong, other, pages }); console.log(`${j.name}: ${cyc.no.length} refused and ${cyc.ok.length} accepted calls are the same on the 6502, ${wrong} are not; ${other} call another program; at most ${pages} of 97 pages of RAM` + (blind ? `; ${blind} without accounts to compare` : ""));
 }
+const ms = (c) => [380e3, 1e6, 14e6].map((h) => `${((c / h) * 1000).toFixed(1)} ms`).join(" / ");
+for (const q of [...table.map((x) => x.set), ""]) { const c = all.filter((x) => !q || x.set === q).map((x) => x.cycles).sort((a, b) => a - b); if (c.length) console.log(`${q || "together"}: ${[["fastest", c[0]], ["middle", c[c.length >> 1]], ["slowest", c[c.length - 1]]].map(([w, x]) => `${w} ${x} cycles, ${ms(x)}`).join("; ")} at 380 kHz / 1 MHz / 14 MHz`); }
 const t = (Date.now() - start) / 1000, total = all.reduce((s, x) => s + x.cycles, 0); console.log(`${all.length} calls, ${total} cycles in ${t.toFixed(0)} s`);
 if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify(all)); process.exit(bad ? 1 : 0);

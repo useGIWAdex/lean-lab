@@ -1,5 +1,5 @@
 // Random small programs with every v3 instruction, on Solana's interpreter and on the 6502. node test/random.mjs [how many] [seed]
-import { compare } from "../tools/jobs.mjs";
+import { compare } from "../tools/jobs.mjs"; import { rom } from "../tools/rom.mjs";
 const count = +(process.argv[2] || 20000); let seed = +(process.argv[3] || 1) | 0;
 const rnd = (n) => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % n; }, of = (a) => a[rnd(a.length)];
 const EDGE = [0n, 1n, 2n, 7n, 127n, 128n, 255n, 256n, 0x7fffn, 0x8000n, 0xffffn, 0x10000n, 0x7fffffffn, 0x80000000n, 0xffffffffn, 0x100000000n, 0x7fffffffffffffffn, 0x8000000000000000n, 0xfffffffffffffffen, 0xffffffffffffffffn];
@@ -20,7 +20,7 @@ function one(left) {
 }
 const clock = new Uint8Array(40).map((_, i) => i * 5 + 1), program = new Uint8Array(32).fill(7), jobs = [];
 const job = (code, budget, data = new Uint8Array(rnd(300)).map(() => rnd(256))) => jobs.push({ code: Buffer.concat(code), call: { program, clock, budget, data, accounts: [] } });
-const CLOCK = 0xd56b5fe9 | 0, ADDRESS = 0x93773232 & 0xffffff00 | 0x3c | 0, mem = () => of([0x200000000n + BigInt(rnd(0x40000)), 0x2000001000n >> 4n, 0x300000000n + BigInt(rnd(0x8000)), 0x400000000n + BigInt(rnd(500)), 0x200040000n - BigInt(rnd(50)), 0x300008000n - BigInt(rnd(50)), 0x1ffffffffn, 0x100000000n, big()]);
+const CLOCK = 0xd56b5fe9 | 0, ADDRESS = 0x93773232 & 0xffffff00 | 0x3c | 0, flip = (v) => v ^ (1n << BigInt(rnd(64))), mem = () => of([flip(0x200000000n + BigInt(rnd(0x40000))), flip(0x400000000n + BigInt(rnd(500))), 0x200000000n + BigInt(rnd(0x40000)), 0x300000000n + BigInt(rnd(0x8000)), 0x400000000n + BigInt(rnd(500)), 0x200040000n - BigInt(rnd(50)), 0x300008000n - BigInt(rnd(50)), 0x1ffffffffn, 0x100000000n, big()]);
 for (let i = 0; i < count; i++) {
   const code = [], kind = rnd(20), n = 24; for (let r = 0; r < 10; r++) code.push(lddw(r, big()));
   if (kind < 15) { for (let k = 0; k < n; k++) code.push(one(n - k)); code.push(ins(0x95, 0, 0, 0, 0)); job(code, rnd(25) ? 1e5 : rnd(40)); }
@@ -37,4 +37,10 @@ for (let i = 0; i < count; i++) {
     code.push(lddw(1, 0x400000010n + BigInt(rnd(20) ? 0 : rnd(300))), lddw(2, BigInt(rnd(20) ? k : of([0, 17, 65536, 2 ** 40]))), lddw(3, 0x400000010n + BigInt(16 * k + rnd(60))), lddw(4, rnd(8) ? 0x200000000n + BigInt(rnd(5000)) : mem()), ins(0x85, 0, 0, 0, ADDRESS), ins(0x2f, 6, 7, 0, 0), ins(0x2c, 8, 9, 0, 0), ins(0x95, 0, 0, 0, 0)); job(code, rnd(9) ? 1e5 : 1400 + rnd(200), data); }
 }
 const ends = {}, bad = compare(jobs, (j, b, r) => { ends[r.how] = (ends[r.how] || 0) + 1; }), all = Object.keys(seen).length;
-console.log(`${count} random programs, ${bad.length} different; ${all} kinds of instructions. ${Object.entries(ends).map(([k, v]) => `${v} ${k}`).join(", ")}`); bad.slice(0, 12).forEach((x) => console.log(`  program ${x.i}: ${x.why}`)); process.exit(bad.length ? 1 : 0);
+console.log(`${count} random programs, ${bad.length} different; ${all} kinds of instructions. ${Object.entries(ends).map(([k, v]) => `${v} ${k}`).join(", ")}`); bad.slice(0, 12).forEach((x) => console.log(`  program ${x.i}: ${x.why}`));
+// Would the test see a mistake? BREAK=n changes one bit of the ROM's code, n times, and looks whether the first 1,500 programs still agree.
+if (process.env.BREAK) {
+  const r = rom(), end = r.labels.get("ending") - r.org, alive = []; for (let i = 0; i < +process.env.BREAK; i++) { const code = Uint8Array.from(r.bytes), at = rnd(end), bit = rnd(8); code[at] ^= 1 << bit; let no = 1; try { no = compare(jobs.slice(0, 1500), undefined, code, 5e6).length; } catch {} if (!no) alive.push(at); }
+  console.log(`${process.env.BREAK} broken ROMs, ${+process.env.BREAK - alive.length} are noticed`); const names = [...r.labels].filter(([k]) => !/@|^L\d/.test(k)).sort((a, b) => a[1] - b[1]); if (alive.length) console.log("  not noticed: " + alive.map((a) => { const n = names.filter(([, v]) => v <= a + r.org).pop(); return `${n[0]}+${a + r.org - n[1]}`; }).join(" "));
+}
+process.exit(bad.length ? 1 : 0);

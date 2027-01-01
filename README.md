@@ -16,6 +16,7 @@ The sign on the coins, `⊢`, is Lean's own: it stands before the thing that has
 
 | No. | Question | Status |
 | --- | --- | --- |
+| [014](experiments/014-sbpf-on-6502) | Can an 8-bit chip from the 1970s run our Solana programs? | Yes, in a simulator, up to the point where a program calls another one. All 7,833 recorded calls are the same as in Solana's engine so far. Half of those that stay inside our program take less than 0.12 seconds at 380 kHz. |
 | [012](experiments/012-second-engine) | Do our programs do the same in an engine that somebody else wrote? | Yes, in 8,264 transactions. One refusal cost one compute unit more, and that was the engine. |
 | [011](experiments/011-promises) | Can creators pick their promises, and one proof cover every choice? | Yes, for the whole program: the fee, a lock on the creator's own coins, a goal with a full refund, and a creator who is paid only after a good day. It also accepts every honest request. Our first refund could be blocked for a few lamports. |
 | [010](experiments/010-graduation-in-place) | Can a coin graduate without anybody moving its money? | Yes, for the whole program. The curve turns into the pool in the same account, once, and anybody can start it. Our first version could be robbed although its proofs were correct. |
