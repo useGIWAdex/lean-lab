@@ -34,6 +34,6 @@ What we want to find out next is in [QUESTIONS.md](QUESTIONS.md). What an outsid
 4. **What did not work stays in the note.**
 5. **Test networks only.** Nothing here has been audited. Don't put funds behind it.
 
-Found a mistake, or a promise that a theorem does not really cover? Please open an issue. That is the most useful thing you can do here.
+Found a mistake, or a promise that a theorem does not really cover? Please [open an issue](https://github.com/useGIWAdex/lean-lab/issues/new?template=gap.yml). That is the most useful thing you can do here.
 
 MIT license. Made by [GIWAdex](https://giwadex.com).
