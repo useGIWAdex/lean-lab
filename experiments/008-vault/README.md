@@ -1,0 +1,85 @@
+# 008 · A vault for a trading bot
+
+**Question.** A bot needs a key to trade. Can the owner hand it one without handing over the money?
+
+**Short answer.** Yes, within a limit. Only the owner can take money out. The bot's key can only move a limited amount at a time into a till that belongs to the same program, and trade from there. What is in the till can still be lost to bad trades.
+
+This is a study for [Daemok](https://giwadex.com/daemok), our crew of trading bots. Daemok doesn't use it: it trades with practice money. The program is not audited and not on any network.
+
+## The vault
+
+There are two keys. The **owner** puts SOL in and sets the limits. The **trader** is the bot.
+
+| Instruction | Who signs | What it does |
+| --- | --- | --- |
+| `create` | the new account | Writes down the owner, the trader, the till, the launchpad and the limits. |
+| `withdraw` | owner | SOL from the vault to the owner. |
+| `set` | owner | New limits, or a new trader. |
+| `draw` | trader | SOL from the vault to the till: at most `max`, once in `gap` seconds. |
+| `swap` | trader | Buys or sells with what is in the till, on the one launchpad that was chosen at the start. |
+| `bank` | owner or trader | SOL from the till back to the vault. |
+| `take` | owner | Coins from the till to an account the owner names. |
+
+The till and its coins belong to an address of this program. Nobody has a key for it. The launchpad in our tests is the one of [001](../001-launchpad).
+
+## Proved
+
+These cover the whole program: every instruction it accepts, whoever signs, and whatever the programs it calls do. They are in [`Whole.lean`](lean/Vault/Whole.lean) and [`Coins.lean`](lean/Vault/Coins.lean).
+
+| Theorem | What it says |
+| --- | --- |
+| `vault_safe` | Only four things can happen to a vault. It stays as it was or gets more SOL, the owner changes the limits, the owner withdraws to their own account, or the trader draws into the till within both limits. |
+| `outsiders` | Without the owner's or the trader's signature, the vault's settings don't change and its SOL doesn't go down. |
+| `without_owner` | Without the owner's signature, the owner, the trader, the till, the launchpad and the limits stay the same. One instruction takes out `max` at most, and all of it goes to the till. |
+| `coins_move` | An account that isn't this program's changes its data or its owner only in a swap signed by the trader, a `take` signed by the owner, or when the till pays its vault. |
+
+There is no `sorry`. The theorems depend only on `propext`, `Classical.choice` and `Quot.sound`.
+
+## Tested
+
+[`test/vault.mjs`](test/vault.mjs) runs the compiled program in LiteSVM with Solana's real token program and our launchpad:
+
+- deposits, draws, buys, sales and withdrawals, and 300 random steps with the limits checked after each
+- attacks, such as a second draw too early, another program in the launchpad's place, the vault of a thief with this till, and the bot's key used to withdraw. All are refused.
+
+702 checks, 0 wrong. The program is 14,392 bytes.
+
+## What a stolen bot key can still do
+
+The vault limits how much is at risk. It doesn't make trades good. A thief with the trader's key could buy a worthless coin of their own with everything in the till, and draw `max` again after every `gap`, until the owner sets a new trader. So the limits have to be small enough to lose.
+
+## Not proved
+
+- **That a swap's SOL and coins come back to the till.** The program checks that the coin account belongs to the till, and this is tested. It isn't a theorem.
+- **That another vault can't sign for this till.** This needs two different vaults never to share an address, which comes from SHA-256.
+- **That the owner can always withdraw.** The theorems say what an accepted instruction does. That an honest withdrawal is accepted is tested.
+- **A limit for a whole day.** The theorems are about one instruction. The `gap` is in `vault_safe`, but no theorem adds the draws up.
+- **The upgrade key.** Whoever can replace the program can replace its rules.
+
+## Assumed
+
+- The transaction fits the network's limits and lists each account once. Accounts that it may write hold some lamports.
+- Solana's runtime behaves like lean-svm's model of it.
+- The step from the Lean source to the compiled file. `build --certify` accepts this program, except that its separate read-bounds check finds no certificate.
+
+## Repeat it
+
+You need [elan](https://github.com/leanprover/elan) and Node 22. Building lean-svm the first time takes a while.
+
+```sh
+# check the proofs, then compile
+cd lean
+./check.sh
+lake exe lean-svm build Vault.Program Vault.Program.entrypoint -o ../build/vault.so --certify
+cd ..
+
+# run the tests
+npm install
+npm test
+```
+
+Versions: Lean 4.36.0, lean-svm `1e4b405`, LiteSVM 1.6.6. `build/launch.so` is the launchpad of 001. SHA-256 of `build/vault.so`:
+
+```
+9be5bef6ac4337c9cd0b64cad15ea5adaecc509e202a611cdbea6271f5ca6bda
+```
