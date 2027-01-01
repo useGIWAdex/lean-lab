@@ -185,6 +185,19 @@ jobs:
           npm ci
           npm test
 
+  daemok:
+    name: 007 Daemok's limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check the proofs
+        run: experiments/007-daemok/lean/check.sh
+
   variants:
     name: 005 Classic and 006 speed
     runs-on: ubuntu-latest
