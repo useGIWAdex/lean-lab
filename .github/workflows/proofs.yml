@@ -1,0 +1,69 @@
+name: proofs
+
+on:
+  push:
+    branches: [main]
+    paths: ["experiments/**", ".github/workflows/proofs.yml"]
+  pull_request:
+    paths: ["experiments/**", ".github/workflows/proofs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proofs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launchpad:
+    name: 001 launchpad
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: experiments/001-launchpad
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lean
+        working-directory: .
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Restore lean-svm
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: experiments/001-launchpad/lean/.lake
+          key: lean-svm-${{ hashFiles('experiments/001-launchpad/lean/lakefile.toml', 'experiments/001-launchpad/lean/lean-toolchain') }}
+
+      - name: Check the proofs
+        run: lean/check.sh
+
+      - name: Compile the program
+        run: |
+          cd lean
+          lake exe lean-svm build Launch.Program Launch.Program.entrypoint -o "$RUNNER_TEMP/launch.so" --certify
+
+      - name: Keep lean-svm for the next run
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: experiments/001-launchpad/lean/.lake
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: The compiled file is the published one
+        run: |
+          sha256sum "$RUNNER_TEMP/launch.so" build/launch.so
+          cmp "$RUNNER_TEMP/launch.so" build/launch.so
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run the tests
+        run: |
+          npm ci
+          npm test
