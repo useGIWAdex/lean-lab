@@ -22,6 +22,7 @@ These are about the program from its entrypoint, starting with the bytes of a tr
 | [`create_locks`](lean/Lock/Start.lean) | After an accepted `create`, the account is a lock with the date, owner, coin and vault that the transaction names. Nothing else on the chain changed. |
 | [`stays_locked`](lean/Lock/Whole.lean) | Before the date, after any accepted transaction to the program, the lock is still there, its date is the same or later, and the vault has the same coins or more. It doesn't matter who signed or which lock the transaction was about. |
 | [`never_early`](lean/Lock/Whole.lean) | The same after any number of transactions, in any order, with other people's activity in between. |
+| [`unlock_accepted`](lean/Lock/Accept.lean) | From the date on, the program accepts the owner's honest withdrawal. The vault goes to zero, the owner's account gets every coin, and no other account changes. |
 
 `stays_locked` has two halves. In [`Stays.lean`](lean/Lock/Stays.lean) the transaction is about this lock. In [`Others.lean`](lean/Lock/Others.lean) and [`Draw.lean`](lean/Lock/Draw.lean) it is about another lock, or about a new one made for the same vault.
 
@@ -55,7 +56,7 @@ So tests alone would have missed 38 of the 55 changes, and proofs alone 9.
 
 ## Not proved
 
-- **That the owner gets the coins on the date.** This is tested. A coin whose issuer can freeze accounts could still be frozen in the vault, and the program doesn't refuse such coins.
+- **That no coin can be frozen in the vault.** `unlock_accepted` needs a vault and a receiving account that nobody has frozen. The issuer of some coins can freeze accounts, and the program doesn't refuse such coins. `HonestUnlock` lists every condition, and [`AcceptExample.lean`](lean/Lock/AcceptExample.lean) shows a chain on which all of them hold.
 - **That `create` leaves the vault with this lock's own address.** The program checks it, but `create_locks` doesn't restate it.
 - **The upgrade key.** Whoever can replace a program can replace its rules. The theorems are about this program only, so a real lock would need that key to be gone.
 

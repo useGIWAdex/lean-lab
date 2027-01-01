@@ -27,6 +27,7 @@ The last four are about the program from its entrypoint, starting with the bytes
 | [`takes_its_share`](lean/Vest/Share.lean) | An accepted instruction about a vesting account is a withdrawal signed by its owner, on the first date or later. All that was taken, this withdrawal included, is at most the free share. The vault has exactly that many coins less and the receiver exactly that many more. Nothing else changed. |
 | [`never_too_much`](lean/Vest/Whole.lean) | The same guarantee after any accepted transaction to the program, whoever signed it and whichever vesting account it was about. |
 | [`always_the_rest`](lean/Vest/Whole.lean) | After any number of transactions, in any order, with other people's activity in between: the vault holds at least the total minus the free share. |
+| [`withdraw_accepted`](lean/Vest/Accept.lean) | The program accepts the owner's honest withdrawal of anything up to the free share. The receiving account gets exactly that much, and no other holder's account changes. |
 
 There is no `sorry`, and the theorems rest only on `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -43,7 +44,7 @@ We also ran it on Solana's test network on January 1, 2027. We locked coins for 
 
 ## Not proved
 
-- **That the owner gets the free share whenever they ask.** This is tested. A coin whose issuer can freeze accounts could still be frozen in the vault, and the program doesn't refuse such coins.
+- **That no coin can be frozen in the vault.** `withdraw_accepted` needs a vault and a receiving account that nobody has frozen. The issuer of some coins can freeze accounts, and the program doesn't refuse such coins. `HonestWithdrawal` lists every condition, and [`AcceptExample.lean`](lean/Vest/AcceptExample.lean) shows a chain on which all of them hold.
 - **The upgrade key.** Whoever can replace a program can replace its rules. The theorems are about this program only, so a real lock would need that key to be gone.
 
 ## Assumed
