@@ -4,7 +4,7 @@
 
 **Short answer.** For the rules, yes, for every possible history of trades. For the compiled program, partly: its arithmetic is proved to follow the rules, and its account handling is tested but not proved yet.
 
-Not audited. Test network only.
+Not audited. Test network only. You can try it at [giwadex.com/lean](https://giwadex.com/lean).
 
 ## The launchpad
 

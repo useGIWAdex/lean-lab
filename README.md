@@ -8,6 +8,8 @@ A test tries many cases. A proof covers all of them. We want to know how much of
 
 The sign on the coins, `⊢`, is Lean's own: it stands before the thing that has to be proved.
 
+**Try it: [giwadex.com/lean](https://giwadex.com/lean).** Launch a test coin, trade it, check the promises and try to break them. It runs on Solana's test network, and no real money is used.
+
 ## Experiments
 
 | No. | Question | Status |
