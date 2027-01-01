@@ -1,0 +1,15 @@
+import Promises.Rules
+import Promises.Moment
+import Promises.Patient
+import Promises.Program
+import Promises.Matches
+import Promises.Whole
+import Promises.Whole.Accept
+import Promises.Whole.AcceptExample
+import Promises.Whole.PayIn
+import Promises.Whole.AcceptLaunch
+import Promises.Whole.AcceptLaunchExample
+import Promises.Whole.AcceptBuy
+import Promises.Whole.AcceptBuyExample
+import Promises.Whole.AcceptGraduate
+import Promises.Whole.AcceptGraduateExample
