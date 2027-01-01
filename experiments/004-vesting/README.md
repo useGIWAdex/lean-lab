@@ -4,7 +4,7 @@
 
 **Short answer.** Yes, for this program. Whatever the network accepts from it, everything the owner has taken out so far is at most the share that is free at that moment, and the rest is in the vault. That is proved for every instruction, every signer and every history.
 
-Not audited, and not on any network yet.
+Not audited. Test network only. You can try it at [giwadex.com/lean](https://giwadex.com/lean).
 
 ## The program
 
@@ -35,6 +35,11 @@ There is no `sorry`, and the theorems rest only on `propext`, `Classical.choice`
 [`test/vest.mjs`](test/vest.mjs) runs the compiled program in LiteSVM with Solana's real token program. At ten moments, from before the first date until after the last, it asks for one coin too many, for huge numbers, as somebody else and without the owner's signature. It tries wrong vaults, coins and accounts, the same transaction twice, two withdrawals in one transaction, and a supply of 2^64 − 1. Then it makes 300 withdrawals at random times and compares each with the rule.
 
 473 checks, 0 wrong. The program is 9,448 bytes. Creating a vesting account takes 2,582 compute units for the whole transaction, and a withdrawal 2,090.
+
+We also ran it on Solana's test network on January 1, 2027. We locked coins for five minutes and took some out while the time was running. Asking for too much, signing as somebody else and moving the coins straight out of the vault were all refused.
+
+- Program: [`EaeuTo1hqxqcC46Dj4u3jCDcyBuqJQDtUXumK2nxw76y`](https://explorer.solana.com/address/EaeuTo1hqxqcC46Dj4u3jCDcyBuqJQDtUXumK2nxw76y?cluster=devnet)
+- A lock that opens until 2030: [`8GzP3UTDPfH5ezCc4rMMD23sSVVvBa1M5j8DmqbjeUuN`](https://explorer.solana.com/address/8GzP3UTDPfH5ezCc4rMMD23sSVVvBa1M5j8DmqbjeUuN?cluster=devnet)
 
 ## Not proved
 
