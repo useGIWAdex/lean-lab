@@ -1,0 +1,31 @@
+name: A gap in a proof
+description: A promise that a theorem doesn't really cover, an assumption that isn't written down, or a way around the program.
+title: "Gap: "
+body:
+  - type: dropdown
+    id: experiment
+    attributes:
+      label: Experiment
+      options:
+        - 001 launchpad
+        - 002 lock
+        - 003 graduation
+        - 004 vesting
+        - 005 Solana Classic
+        - 006 speed
+    validations:
+      required: true
+  - type: textarea
+    id: promise
+    attributes:
+      label: Which promise or theorem?
+      placeholder: "never_early, or a sentence from the note"
+    validations:
+      required: true
+  - type: textarea
+    id: gap
+    attributes:
+      label: What does it not cover?
+      description: A transaction, a list of accounts or a short argument is enough. You don't need to know Lean.
+    validations:
+      required: true
