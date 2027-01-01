@@ -1,0 +1,65 @@
+--- a/Graduate/Program.lean
++++ b/Graduate/Program.lean
+@@ -79,7 +79,7 @@
+                    w2 == TOKEN_PROG_W2 && w3 == TOKEN_PROG_W3) Err.illegalOwner
+ 
+ /-- The curve account is ours, in use and writable. -/
+-@[noinline] def requireCurve (curve : AccountView) (progId : Ptr) : SolanaM Unit := do
++@[inline] def requireCurve (curve : AccountView) (progId : Ptr) : SolanaM Unit := do
+   AccountView.requireNonDup curve
+   SolanaM.require (← AccountView.isWritable curve) Err.invalidAccountData
+   SolanaM.require (← pubkeyEq (AccountView.ownerPtr curve) progId) Err.illegalOwner
+@@ -87,11 +87,11 @@
+   SolanaM.require ((← AccountView.readDataU8 curve 0) == 1) Err.uninitializedAccount
+ 
+ /-- `acc` is the account whose address the curve keeps at `off`. -/
+-@[noinline] def requireKept (curve acc : AccountView) (off : UInt64) : SolanaM Unit := do
++@[inline] def requireKept (curve acc : AccountView) (off : UInt64) : SolanaM Unit := do
+   AccountView.requireNonDup acc
+   SolanaM.require (← pubkeyEq (AccountView.dataPtr curve + off) (AccountView.keyPtr acc)) Err.invalidAccountData
+ 
+-@[noinline] def launch (creator : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def launch (creator : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 2) Err.invalidInstructionData
+   let curve ← AccountView.nextCursor creator
+   let mint  ← AccountView.nextCursor curve
+@@ -159,8 +159,9 @@
+   AccountView.writeDataU64 curve oCreatorFees cf'
+   AccountView.writeDataU64 curve oPadFees pf'
+ 
+-@[noinline] def buy (buyer : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def buy (buyer : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 17) Err.invalidInstructionData
++  AccountView.requireNonDup buyer
+   let curve   ← AccountView.nextCursor buyer
+   let auth    ← AccountView.nextCursor curve
+   let mint    ← AccountView.nextCursor auth
+@@ -195,8 +196,9 @@
+   AccountView.setLamports curve a
+   AccountView.setLamports to b
+ 
+-@[noinline] def sell (seller : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def sell (seller : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 17) Err.invalidInstructionData
++  AccountView.requireNonDup seller
+   let curve   ← AccountView.nextCursor seller
+   let mint    ← AccountView.nextCursor curve
+   let vault   ← AccountView.nextCursor mint
+@@ -221,7 +223,7 @@
+   keep curve q
+ 
+ /-- Pay the fees kept at `off` to `to` and set them to zero. -/
+-@[noinline] def claim (curve to : AccountView) (off : UInt64) : SolanaM Unit := do
++@[inline] def claim (curve to : AccountView) (off : UInt64) : SolanaM Unit := do
+   SolanaM.require (← AccountView.isWritable to) Err.invalidAccountData
+   let fees ← loadU64 (AccountView.dataPtr curve) off
+   payOut curve to fees
+@@ -230,7 +232,7 @@
+ /-- The curve becomes the pool: the two numbers that were never money leave the formula. Nothing else changes, and no SOL
+ and no coin moves. `30 SOL / 73,000,000 coins` is `3 / 7300` in lamports and the coin's smallest unit, so the second
+ check is `30 SOL * vTok ≤ 73,000,000 coins * vSol`, written so that it can't overflow. -/
+-@[noinline] def graduate (curve : AccountView) : SolanaM Unit := do
++@[inline] def graduate (curve : AccountView) : SolanaM Unit := do
+   SolanaM.require ((← AccountView.readDataU8 curve oStage) == 1) Err.invalidAccountData
+   let vSol ← AccountView.readDataU64 curve oVSol
+   let vTok ← AccountView.readDataU64 curve oVTok

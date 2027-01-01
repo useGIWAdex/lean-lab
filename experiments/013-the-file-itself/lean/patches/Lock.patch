@@ -1,0 +1,34 @@
+--- a/Lock/Program.lean
++++ b/Lock/Program.lean
+@@ -43,11 +43,11 @@
+   SolanaM.require ((← AccountView.readDataU8 lock 0) == 1) Err.uninitializedAccount
+ 
+ /-- `acc` is the account whose address the lock keeps at `off`. -/
+-@[noinline] def requireKept (lock acc : AccountView) (off : UInt64) : SolanaM Unit := do
++@[inline] def requireKept (lock acc : AccountView) (off : UInt64) : SolanaM Unit := do
+   AccountView.requireNonDup acc
+   SolanaM.require (← pubkeyEq (AccountView.dataPtr lock + off) (AccountView.keyPtr acc)) Err.invalidAccountData
+ 
+-@[noinline] def create (lock : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def create (lock : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 10) Err.invalidInstructionData
+   AccountView.requireNonDup lock
+   SolanaM.require (← pubkeyEq (AccountView.ownerPtr lock) progId) Err.illegalOwner
+@@ -102,7 +102,7 @@
+   SolanaM.require (now >= date) Err.invalidArgument
+   SolanaM.require (now <= maxDate) Err.invalidArgument
+ 
+-@[noinline] def withdraw (lock : AccountView) (progId : Ptr) : SolanaM Unit := do
++@[inline] def withdraw (lock : AccountView) (progId : Ptr) : SolanaM Unit := do
+   requireLock lock progId
+   requireOpen lock
+   let owner   ← AccountView.nextCursor lock
+@@ -126,7 +126,7 @@
+   let bump ← AccountView.readDataU8 lock 1
+   tokenTransferCheckedSigned tokProg vault mint dest auth amount decimals tag (AccountView.keyPtr lock) bump
+ 
+-@[noinline] def extend (lock : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def extend (lock : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 9) Err.invalidInstructionData
+   requireLock lock progId
+   SolanaM.require (← AccountView.isWritable lock) Err.invalidAccountData

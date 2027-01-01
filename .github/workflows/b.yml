@@ -3,7 +3,11 @@ on:
   push:
     branches: [build-013]
 jobs:
-  lean-svm:
+  p:
+    strategy:
+      fail-fast: false
+      matrix:
+        m: [Lock, Vest, Pool, Launch, Graduate, refused]
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -11,27 +15,28 @@ jobs:
       - name: Setup
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo fallocate -l 16G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
+          sudo fallocate -l 20G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - id: cache
-        uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: svm/.lake
           key: svm-48006e3-1
-      - if: steps.cache.outputs.cache-hit != 'true'
+      - name: Prepare
+        working-directory: experiments/013-the-file-itself/lean
         run: |
-          mkdir -p svm && cd svm
-          printf 'name = "svm"\nversion = "0.1.0"\n[[require]]\nname = "lean-svm"\ngit = "https://github.com/aeyakovenko/lean-svm.git"\nrev = "48006e3"\n' > lakefile.toml
-          cp ../experiments/001-launchpad/lean/lean-toolchain .
-          ls -la ..; sed -i "s/rev = .*/rev = \"$(git ls-remote https://github.com/aeyakovenko/lean-svm.git | grep ^48006e3 | head -1 | cut -f1)\"/" lakefile.toml; cat lakefile.toml
-          lake update 2>&1 | tail -5; cp .lake/packages/lean-svm/lean-toolchain .
-          lake build lean-svm/lean-svm 2>&1 | grep -v "^info\|^ℹ\|^✔\|^ Class\|^ Quot" | tail -40
-          ls -la .lake/packages/lean-svm/.lake/build/bin; df -h / | tail -1
-      - name: native library
-        if: steps.cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        run: cd svm && lake -q query LeanSVM:shared
-      - run: cp svm/.lake/packages/lean-svm/.lake/build/bin/lean-svm . && strip lean-svm && xz -T0 -3 lean-svm
-      - uses: actions/upload-artifact@v4
-        with: {name: cli, path: lean-svm.xz, retention-days: 3, compression-level: 0}
+          ./prepare.sh
+          ls svm 2>/dev/null; rm -rf .packages; mv ../../../svm/.lake/packages .packages; ls .packages
+          cd changed && lake update 2>&1 | tail -3; cp lake-manifest.json ../published/
+      - name: Run
+        working-directory: experiments/013-the-file-itself/lean
+        run: |
+          set -o pipefail
+          [ ${{ matrix.m }} = refused ] && c=./refused.sh || c="./prove.sh ${{ matrix.m }}"
+          sudo systemd-run --scope -p MemoryMax=13G -p MemorySwapMax=18G --uid=$(id -u) --setenv=PATH="$PATH" --setenv=HOME="$HOME" /usr/bin/time -v $c > log.txt 2>&1 || code=$?
+          grep -vE "^(ℹ|✔|info|⚠)" log.txt | tail -c 20000; exit ${code:-0}
+      - if: always()
+        run: find experiments/013-the-file-itself/lean -name lean.log -path '*cert*' -exec tail -c 3000 {} +; df -h / | tail -1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "log-${{ matrix.m }}", path: experiments/013-the-file-itself/lean/log.txt, retention-days: 5}
