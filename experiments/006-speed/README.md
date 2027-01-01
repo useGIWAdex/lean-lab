@@ -6,7 +6,7 @@
 
 ## What we compared
 
-[`rust/src/lib.rs`](rust/src/lib.rs) is the launchpad of [001](../001-launchpad) written by hand in Rust, without a framework: the same accounts, the same checks, in the same order. Both pass the same 1,299 checks.
+[`rust/src/lib.rs`](rust/src/lib.rs) is the launchpad of [001](../001-launchpad) written by hand in Rust, without a framework: the same accounts, the same checks, in the same order. Both pass the same 1,407 checks.
 
 | Compute units | Lean, with proofs | Rust | Difference |
 | --- | --- | --- | --- |

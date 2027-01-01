@@ -53,14 +53,37 @@ There is no `sorry`. The theorems depend only on `propext`, `Classical.choice` a
 [`test/launch.mjs`](test/launch.mjs) runs the compiled program in LiteSVM with Solana's real token program:
 
 - 400 random trades by four wallets, each compared with the rules, and then everybody sells everything
-- 38 attacks, such as selling somebody else's coins, a fake token program, the vault of another coin, or a launch with coins held back. All are refused.
+- 144 attacks, such as selling somebody else's coins, a fake token program, the vault of another coin, a launch with coins held back, or the same account given twice. All are refused.
 
-1,299 checks, 0 wrong. The program is 13,336 bytes. A buy takes 3,142 compute units, a sale 1,979 and a fee payout 315, the calls to other programs included.
+1,407 checks, 0 wrong. The program is 13,336 bytes. A buy takes 3,142 compute units, a sale 1,979 and a fee payout 315, the calls to other programs included.
 
 We also ran it on Solana's test network on December 31, 2026: a launch, a buy, a sale, a fee payout, and a sale of everything that was left. All coins came back to the vault.
 
 - Program: [`B9VFviEcddU4FnC25xAEZdTvKj2LggvYufQSggq4datY`](https://explorer.solana.com/address/B9VFviEcddU4FnC25xAEZdTvKj2LggvYufQSggq4datY?cluster=devnet)
 - First coin: [`8h8dbn2LFUUhVxRw5GC79KEQYUbvcBs6o3aFgoxnoXvC`](https://explorer.solana.com/address/8h8dbn2LFUUhVxRw5GC79KEQYUbvcBs6o3aFgoxnoXvC?cluster=devnet)
+
+## Broken on purpose
+
+Who would notice if we made a mistake? We changed the program in 86 ways, one at a time. Most changes take out one check, and 14 put in a real mistake, such as a fee of 2 % or one lamport too much for a seller. Then we ran the tests and the proofs again.
+
+The compiler refused to build five of them: without the check on the number of accounts, it can no longer show that every write lands where it may. That leaves 81:
+
+| Who noticed | First run | Now |
+| --- | --- | --- |
+| The proofs and the tests | 24 | 27 |
+| Only the proofs | 39 | 42 |
+| Only the tests | 2 | 2 |
+| Neither | 16 | 10 |
+
+"Now" is after two changes that the first run led to:
+
+- **The tests missed a real mistake.** In one change, a second coin could be launched on a curve that was already in use. 13 of the 14 mistakes were noticed by the tests and the proofs, and this one only by the proofs. Now it has a test. We also added tests that give every account twice, in every instruction.
+- **The theorems missed a signature.** Nothing proved said that the creator signed the launch. Now `launch_whole` says it. `sell_accepted` was added in the same days.
+
+"The proofs noticed" means that a proof no longer compiles. It doesn't always mean that the changed program would break a promise.
+
+- **Only the tests:** that the vault belongs to the program's own address, and that a launch has exactly two bytes of data. The first is in the list below.
+- **Neither:** eight checks that an account isn't listed twice, one that the buyer signed, and one that making the vault's address worked. Without any one of them, every attack in our tests is still refused. An account given twice doesn't look like one the program accepts, and the system program asks for the buyer's signature itself. We keep all ten.
 
 ## Not proved
 

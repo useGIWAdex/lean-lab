@@ -21,7 +21,7 @@ We ran the tests of [001](../001-launchpad) and [002](../002-lock) again, in Lit
 
 | Program | Checks | Wrong | Size | Compute units |
 | --- | --- | --- | --- | --- |
-| Launchpad | 1,299 | 0 | 14,832 bytes | The same as on Solana: a buy 3,142, a sale 1,979 |
+| Launchpad | 1,407 | 0 | 14,832 bytes | The same as on Solana: a buy 3,142, a sale 1,979 |
 | Lock | 60 | 0 | 8,872 bytes | The same as on Solana |
 
 ## Not proved
