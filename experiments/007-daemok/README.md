@@ -13,7 +13,7 @@ In all of these, a price can become anything at any moment, zero included. The t
 | Theorem | What it says |
 | --- | --- |
 | `five_coins` | The crew never holds more than five coins. |
-| `every_buy` | A buy is at most 5 % of the account and 0.5 % of the coin's pool. It is paid in full from cash. |
+| `every_buy` | A buy is at most 5 % of the account and 0.5 % of the coin's pool. It is paid in full from cash, and right before it the account is less than 3 % under the day's highest worth. |
 | `brake_stops` | When the account is 3 % or more under any worth it saw in the last 24 hours, nothing is bought until the next look. |
 | `look_first` | After a price changes, nothing is bought before the account is looked at again. |
 | `worst_case` | If every coin held went to zero at once, the loss on them is at most 25.25 % of the highest worth the account ever had. |
@@ -28,6 +28,12 @@ The live bot is JavaScript, and the theorems are about our Lean model of it. To 
 
 - 19,992 sizes were equal, and the other 8 differed by one cent.
 - No size was over 5 %.
+
+## What the proof changed
+
+The first version of `every_buy` could only be proved for 3.25 %, and not for the 3 % we had announced. The reason was in the live code: it read the brake once a minute. When the crew bought two coins in the same minute, the cost of the first buy wasn't counted before the second.
+
+The bot now reads the brake again before every buy, the model does the same, and the theorem says 3 %.
 
 ## Not proved
 
