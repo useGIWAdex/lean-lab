@@ -50,4 +50,8 @@ for (const d of [[], [7], [255], [1, 1], [3], [5, 1]]) await no("data " + d, own
     else if (q === 3) { r = await send(payer, [V.bank(prog, w, daemok, t0)]); is(r.ok && lam(w.vault) === v0 + t0 && lam(w.till) === 0n, "bank"); }
     else { r = await send(payer, [V.withdraw(prog, w, owner, amt / 50n)]); is(lam(owner.address) - o0 === v0 - lam(w.vault), "withdraw"); }
     is(lam(daemok.address) === dl, "Daemok's own wallet never grows"); } is(n > 20, "draws happened " + n); }
+// a greedy bot: for three days it asks for everything as soon as it may. In no 24 hours does it get more than day_limit says
+{ const M = 50_000_000n, G = 7200n, D = 86400n, R = await make(owner, daemok, M, G), w = R.v; await send(owner, [pay(owner, w.vault, 10n * SOL)]); let now = T + 30_000_000n, got = [], most = 0n;
+  for (const end = now + 3n * D; now <= end; now += 1200n) { at(now); svm.expireBlockhash(); const v0 = lam(w.vault), r = await send(payer, [V.draw(prog, w, daemok, M)]); if (r.ok) got.push(now); is(v0 - lam(w.vault) === (r.ok ? M : 0n), "a greedy draw"); }
+  for (const a of got) { const n = BigInt(got.filter((t) => t >= a && t <= a + D).length) * M; if (n > most) most = n; } is(most <= (D / G + 1n) * M, "never more than a day's limit " + most); is(most === 650_000_000n, "and the limit is reached: 0.65 SOL"); }
 console.log(`${ok} checks right, ${bad} wrong · ${B("vault.so").length} bytes · compute units (whole transactions)`, cu); process.exit(bad ? 1 : 0);
