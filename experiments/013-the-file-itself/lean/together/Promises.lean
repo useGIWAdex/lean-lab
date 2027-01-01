@@ -9,7 +9,7 @@ exactly the choices of the launch. -/
 theorem together {progId k : Pubkey} {T : Nat} {cfg : Choices} {patient : Bool} {c : Chain} {rent : Nat}
     (h : Promises.File.History CERT.suppliedElf progId k T cfg patient c rent) :
     cfg.Ok ∧ (patient = true → cfg.graduates ≠ .never) ∧
-    ∃ p, Runs (startWith cfg patient) p ∧ Rules.Until T (start cfg) p.s ∧ Is c progId k rent p :=
+    ∃ p, Runs (startWith cfg patient) p ∧ Promises.Rules.Until T (start cfg) p.s ∧ Is c progId k rent p :=
   Promises.File.whole_history CERT.certifiedElf_so h
 
 #check @CERT.so_sha256

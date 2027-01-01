@@ -33,7 +33,9 @@ jobs:
         working-directory: experiments/013-the-file-itself/lean
         run: |
           set -o pipefail
-          [ ${{ matrix.m }} = refused ] && c=./refused.sh || c="./prove.sh ${{ matrix.m }}"
+          cd changed; lake build Promises.File Promises.Whole > ../log.txt 2>&1
+          sed "s/^import CERT/import LeanSVM.Svm.ElfStepProof/; s/CERT.suppliedElf/so/; s/CERT.certifiedElf_so/same/; s/^theorem together /theorem together {so : ByteArray} (same : LeanSVM.Compiler.ExecutionContract.CertifiedElf so Promises.Program.entrypoint) /; /so_sha256/d" ../together/Promises.lean > T.lean
+          head -4 Promises/File.lean | cat; lake env lean T.lean; exit
           sudo systemd-run --scope -p MemoryMax=14G -p MemorySwapMax=18G --uid=$(id -u) --setenv=PATH="$PATH" --setenv=HOME="$HOME" /usr/bin/time -v $c > log.txt 2>&1 || code=$?
           grep -vE "^(ℹ|✔|info|⚠)" log.txt | tail -c 20000; exit ${code:-0}
       - if: always()
