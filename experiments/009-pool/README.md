@@ -4,7 +4,7 @@
 
 **Short answer.** Four of them do, for the whole program: everybody can always sell, nobody can take the liquidity, no more coins can be made, and the fees stay as announced. A new one comes on top: part of the SOL can never leave. One promise doesn't survive in a pool of this kind: that all SOL is there for the holders.
 
-Not audited, and not on any network yet.
+Not audited, and only on the test network.
 
 ## The pool
 
@@ -64,13 +64,32 @@ So the floor and the loss are two sides of one thing. A pool is always there and
 
 1,426 checks, 0 wrong. The program is 13,472 bytes. A buy takes 3,257 compute units, a sale 1,979 and a fee payout 315, the calls to other programs included.
 
+## On the test network
+
+On January 1, 2027 a small pool ran on Solana's test network. [`client/devnet.mjs`](client/devnet.mjs) sent these and checked every balance in between:
+
+| Step | The network's answer |
+| --- | --- |
+| A pool opens with 0.2 SOL and 206,873,185 coins | [accepted](https://explorer.solana.com/tx/pRgmTbTesBheaur9j72FM6SLtiw4mNWpJxDUaQvJBXfgTuwAc2qhD4k743FvTdQcKRdi2TD8C6sfCZF59M2AaQp?cluster=devnet) |
+| A buy of 0.02 SOL | [accepted](https://explorer.solana.com/tx/2aFP1Sh4evnrbDZA1gVPA4phXWSKpKVWwKgxpYbcPPPuK1hGCR5wP57gS9bWVrS97ia4EWokmjGoeZgWNXbFZo7P?cluster=devnet) |
+| The creator takes SOL with the pool's own key | [refused](https://explorer.solana.com/tx/2EqzcE6hVHaSirqskXbC8ssAsGnDHfwU5mn3i4Z3zZGN9d96MBhJJGBbPxcWncWHyrGWoksJqQBvJVxL9RGRbRR9?cluster=devnet) |
+| The creator takes coins out of the vault | [refused](https://explorer.solana.com/tx/4niMq7wvHm1d6gtZQjMiDWKmp5KFNuF6AsXZvCm36v1e4BAMSMFrMyCbDjKWqRNyKuBMEc4BB7Nxm8bsjPMz8i3p?cluster=devnet) |
+| The creator opens the pool again with 1 lamport | [refused](https://explorer.solana.com/tx/45bUEY6hzxsx9ji4sDMM8Q27s9mdL4n8CHDSewCR74y72pCngs6mspWbWexbPsZMzdoi38RDKgSgXf7p9BAyTGQ3?cluster=devnet) |
+| Every coin outside is sold at once | [accepted](https://explorer.solana.com/tx/5esGJ4hrfN1LSaRMH1CU4RGyd8m4hfDB3UW7LyQFPZtAFiejMvyTgMv9z7WARCrtsp3ySdcRvLSsSC9jZrVTe1T2?cluster=devnet) |
+| The creator's fees | [accepted](https://explorer.solana.com/tx/51TzxeEEtbkxXg5D8Qb68k6rS3EWikgcCYiVKAhLjM7Y9RgmJvTjJSTMQstc4x5738X3XRcSv3Vqt7VJaEzvCAsG?cluster=devnet) |
+
+The sale of every coin paid 0.176641109 SOL. After that the pool still held 0.041771488 SOL. The floor of the proof is 0.041374637 SOL for this pool.
+
+- Program: [`E7FE72R18uevE4N1Z1MY7oQPREXKPWWA4tgxa7y3vpnN`](https://explorer.solana.com/address/E7FE72R18uevE4N1Z1MY7oQPREXKPWWA4tgxa7y3vpnN?cluster=devnet), byte for byte `build/pool.so`
+- Pool: [`HtBfLKrkQnDLEjg5vNhLMr5iK97PhJVmJoVCf3D7eCnb`](https://explorer.solana.com/address/HtBfLKrkQnDLEjg5vNhLMr5iK97PhJVmJoVCf3D7eCnb?cluster=devnet)
+
 ## Not proved
 
 - **The move itself.** 001 has no instruction that sends a curve's SOL and coins to a pool. Whoever opens a pool puts them there, and can open one with any amounts.
 - **That every honest opening, buy and fee payout is accepted.** This is proved for sales. The others are tested.
 - **That the vault's authority is the program's own address.** The program checks it, but `open_whole` doesn't restate it.
 - **Any comparison with the curve after the first trade.** From then on the pool has its own price.
-- **The upgrade key.** Whoever can replace the program can replace its rules.
+- **The upgrade key.** Whoever can replace the program can replace its rules. On the test network we still hold that key.
 
 ## Assumed
 
@@ -94,6 +113,9 @@ cd ..
 # run the tests
 npm install
 npm test
+
+# test network
+node client/devnet.mjs key.json <pool program>
 ```
 
 Versions: Lean 4.36.0, lean-svm `1e4b405`, LiteSVM 1.6.6. Most files in `Whole/` are adapted from 001. SHA-256 of `build/pool.so`:
