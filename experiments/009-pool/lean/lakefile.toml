@@ -1,0 +1,11 @@
+name = "pool"
+version = "0.1.0"
+defaultTargets = ["Pool"]
+
+[[require]]
+name = "lean-svm"
+git = "https://github.com/aeyakovenko/lean-svm.git"
+rev = "1e4b405c4789584397e42b4928165fc845944c6a"
+
+[[lean_lib]]
+name = "Pool"
