@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana programs on a 6502</title>
+<meta name="description" content="Real Solana program calls, run one instruction at a time by a simulated 65C02 in your browser.">
+<style>
+:root { --bg: #f6f5f1; --card: #fff; --ink: #1c1d21; --soft: #5d6068; --line: #dddbd3; --acc: #0b6b57; --acc-soft: #e3f1ec; --bad: #a4342a; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 16px 56px; }
+h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -.01em; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+p { margin: 0 0 12px; } .lead { max-width: 720px; } .soft { color: var(--soft); } .small { font-size: 14px; }
+a { color: var(--acc); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.grid { display: grid; gap: 14px; margin-top: 14px; grid-template-columns: minmax(0, 1fr); }
+label { display: block; font-size: 14px; color: var(--soft); margin-bottom: 4px; }
+select, button { font: inherit; border-radius: 8px; border: 1px solid #b9b7ae; background: #fff; color: var(--ink); min-height: 44px; padding: 8px 12px; }
+select { width: 100%; text-overflow: ellipsis; } button { cursor: pointer; } button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; min-width: 96px; }
+:focus-visible { outline: 3px solid #7fc4b2; outline-offset: 2px; }
+.row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; margin: 12px 0; } .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; } .nums b { display: block; font: 600 20px/1.3 var(--mono); font-variant-numeric: tabular-nums; } .nums span { font-size: 13px; color: var(--soft); }
+.bar { height: 8px; background: #ebe9e2; border-radius: 4px; overflow: hidden; margin-top: 12px; } .bar i { display: block; height: 100%; width: 0; background: var(--acc); }
+pre, .mono { font-family: var(--mono); font-size: 13px; } pre { margin: 0; white-space: pre; overflow: hidden; line-height: 1.6; }
+#trace { height: 167px; } #trace .now { color: var(--acc); font-weight: 700; }
+.regs { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; font: 13px/1.6 var(--mono); } .regs span { color: var(--soft); } .regs b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; border-radius: 6px; background: #15181d; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--soft); margin-top: 8px; } .key i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 8px 8px 8px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; } tr:first-child th { border-top: 0; color: var(--soft); font-weight: 500; } td:first-child { color: var(--soft); width: 27%; }
+#verdict { font-size: 18px; font-weight: 600; margin-bottom: 8px; } .yes { color: var(--acc); } .no { color: var(--bad); }
+ul { margin: 0; padding-left: 20px; } li { margin-bottom: 6px; }
+@media (min-width: 900px) { .grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .wide { grid-column: 1 / -1; } .nums { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Solana programs on a 6502</h1>
+<p class="lead">The 6502 is an 8-bit chip from 1975. Solana programs are 64-bit code. Here a 65C02, its later version, reads that code one instruction at a time with an interpreter written in its own assembly language. The calls are real ones from our tests, and the result stands next to Solana's.</p>
+<p class="lead soft small">The chip is simulated in your browser, cycle by cycle. No board was built.</p>
+
+<section class="card pick" aria-label="Choose and run">
+  <div>
+    <label for="call">Call</label><select id="call"></select>
+    <p id="text" class="small" style="margin-top:10px"></p>
+  </div>
+  <div>
+    <div class="row" style="margin-top:0">
+      <div><label for="clock">Clock of the chip</label><select id="clock"><option value="380000">380 kHz</option><option value="1000000">1 MHz</option><option value="14000000">14 MHz</option></select></div>
+      <div><label for="speed">Show it</label><select id="speed"><option value="slow">in slow motion</option><option value="real">in real time</option><option value="end">at once</option></select></div>
+    </div>
+    <div class="buttons"><button id="run" class="main">Run</button><button id="step">One step</button><button id="reset">Start again</button></div>
+  </div>
+</section>
+
+<div class="grid">
+  <section class="card wide" aria-label="Progress">
+    <div class="nums">
+      <div><b id="time">0</b><span>time on the board</span></div><div><b id="cycles">0</b><span>cycles of the 6502</span></div>
+      <div><b id="count">0</b><span>Solana instructions</span></div><div><b id="units">0</b><span>compute units used</span></div>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <p id="state" class="small soft" style="margin:8px 0 0" aria-live="polite"></p>
+  </section>
+  <section class="card wide"><h2>The result</h2><p id="verdict" class="soft" style="font-weight:400;font-size:15px">It appears here when the call has finished.</p><table id="result" hidden></table></section>
+  <section class="card"><h2>The Solana program</h2><pre id="trace"></pre><h2 style="margin-top:14px">Its registers, 64 bits each</h2><div class="regs" id="regs"></div></section>
+  <section class="card"><h2>The chip</h2><pre id="chip"></pre>
+    <h2 style="margin-top:14px">Its 32 KiB of RAM, one dot for a byte</h2><canvas id="ram" width="256" height="128" role="img" aria-label="Map of the memory: bytes light up when they change"></canvas>
+    <div class="key"><span><i style="background:#ffd166"></i>just changed</span><span><i style="background:#3f8f7d"></i>in use</span><span><i style="background:#15181d"></i>free</span></div></section>
+  <section class="card wide small"><h2>What runs where</h2><ul>
+    <li>On the 6502: every instruction of the program, the compute meter, the checks of every memory access, the clock, and the derivation of an account address with SHA-256 and the curve test.</li>
+    <li>In JavaScript: writing the accounts and the call into memory in Solana's layout, and reading the accounts afterwards. Signatures, fees and the rules of the runtime after a program returns are not part of this.</li>
+    <li>Not here: other programs. When a program calls one, for example to move coins, the chip stops there.</li>
+  </ul></section>
+</div>
+</main>
+<script src="chip/w65c02.js"></script><script src="chip/board.js"></script><script src="data.js"></script><script src="page.js"></script>
+</body>
+</html>
