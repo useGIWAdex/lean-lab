@@ -31,12 +31,20 @@ Not audited. Test network only. You can try it at [giwadex.com/lean](https://giw
 
 | Theorem | What it says |
 | --- | --- |
-| `launch_whole` | After an accepted launch the curve is in the starting state, the vault holds all coins, and nobody can make or freeze any. |
+| `launch_whole` | After an accepted launch the curve is in the starting state, the vault holds all coins, and nobody can make or freeze any. The creator signed it. |
+| `sell_accepted` | The program accepts every honest sale and pays what the rules say. |
 | `buy_whole`, `sell_whole` | An accepted trade is exactly the trade of the rules. The trader pays and gets exactly those amounts, and no other account changes. |
 | `claimCreator_whole`, `claimPad_whole` | A fee payout is exactly the payout of the rules. |
 | `known_instruction` | The program has no sixth instruction. |
 | `whole` | Any accepted transaction about a curve is one step of the rules. |
 | `whole_history` | After a launch and any number of such transactions, with other people's activity in between, the curve's account still holds all the SOL it owes to holders and every unpaid fee. |
+
+[`Accept.lean`](lean/Launch/Whole/Accept.lean) is the other direction. The theorems above say what an accepted transaction does. `sell_accepted` says that an honest sale is accepted: the seller signed, has the coins, asks for no more than the rules pay, and sends the right accounts. `HonestSale` lists every condition, and [`AcceptExample.lean`](lean/Launch/Whole/AcceptExample.lean) shows a chain on which all of them hold.
+
+Writing it down showed us two things that the tests had not:
+
+- **A very small sale can pay nothing.** In the example, selling less than about 0.0335 of a coin pays 0 lamports after rounding. The seller's price limit prevents it when it is above 0.
+- **A seller who is also written as the delegate of their own account** is left out. The token program then counts the delegate's allowance and not the balance.
 
 There is no `sorry`. The theorems depend only on `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -56,7 +64,7 @@ We also ran it on Solana's test network on December 31, 2026: a launch, a buy, a
 
 ## Not proved
 
-- **That the network will accept a sale.** The theorems say that a sale is covered, and what an accepted one does. That the program accepts every honest sale is tested.
+- **That every honest launch, buy and fee payout is accepted.** This is proved for sales. The others are tested.
 - **That `launch` leaves the vault with the program's own address.** The program checks it, but `launch_whole` doesn't restate it.
 - **Selling is not guaranteed by a wallet or a network.** The theorem is about the curve. It does not cover a seller's price limit, a wallet without SOL for the network fee, or a cluster that is down.
 - **The upgrade key.** On the test network we can still replace the program. The promises would need that key to be gone.

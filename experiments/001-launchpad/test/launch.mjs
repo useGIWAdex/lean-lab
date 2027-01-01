@@ -1,6 +1,8 @@
 // The compiled program in LiteSVM with Solana's real token program: launches, random trades checked against the rules, and attacks.
-import fs from "node:fs"; import { LiteSVM, FailedTransactionMetadata } from "litesvm"; import * as K from "@solana/kit"; import * as L from "../client/launch.mjs";
-const so = process.argv[2] || new URL("../build/launch.so", import.meta.url).pathname, svm = new LiteSVM(), prog = (await K.generateKeyPairSigner()).address; svm.addProgram(prog, fs.readFileSync(so));
+import fs from "node:fs"; import { LiteSVM, FeatureSet, FailedTransactionMetadata } from "litesvm"; import * as K from "@solana/kit"; import * as L from "../client/launch.mjs";
+// CLASSIC=1: a network without SBPF v3 and with the old stack layout, like Solana Classic (see experiments/005-classic)
+function network() { if (!process.env.CLASSIC) return new LiteSVM(); const f = FeatureSet.allEnabled(); for (const x of ["5cC3foj77CWun58pC51ebHFUWavHWKarWyR5UUik7dnC", "7VgiehxNxu53KdxgLspGQY8myE6f7UokaWa4jsGcaSz", "CR3dVN2Yoo95Y96kLSTaziWDAQT2MNEpiWh5cqVq2pNE"]) f.deactivate(K.getBase58Encoder().encode(x)); return new LiteSVM().withFeatureSet(f).withBuiltins(); }
+const so = process.argv[2] || new URL("../build/launch.so", import.meta.url).pathname, svm = network(), prog = (await K.generateKeyPairSigner()).address; svm.addProgram(prog, fs.readFileSync(so));
 const user = async (sol = 1000n) => { const u = await K.generateKeyPairSigner(); if (sol) svm.airdrop(u.address, K.lamports(sol * 10n ** 9n)); return u; };
 const rent = (n) => svm.minimumBalanceForRentExemption(n), lam = (a) => svm.getBalance(a) ?? 0n, raw = (a) => Buffer.from(svm.getAccount(a).data), held = (a) => raw(a).readBigUInt64LE(64);
 let turn = 0, ok = 0, bad = 0; const CB = K.address("ComputeBudget111111111111111111111111111111");

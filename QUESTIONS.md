@@ -2,8 +2,8 @@
 
 **About the programs we have**
 
-- What does it cost to prove that a program accepts every honest request, and not only what it does when it accepts?
-- Can we prove that the vault's address belongs to its curve or lock right after it is made? The programs check it, and the theorems don't restate it.
+- Can we prove that the program accepts every honest buy, launch and withdrawal too? For a sale we have it.
+- Can we prove that the vault's address belongs to its curve or lock right after it is made? For the vesting lock we have it. In 001 and 002 the programs check it, and the theorems don't restate it.
 - Can the read-bounds check of `lean-svm build --certify` find a certificate for 001 and 002?
 
 **For later experiments**
@@ -13,6 +13,8 @@
 
 **Answered**
 
+- What does it cost to prove that a program accepts an honest request, and not only what it does when it accepts? About 480 lines for a sale: [001](experiments/001-launchpad).
+- Can coins come free little by little, with a proof? Yes: [004](experiments/004-vesting).
 - Can we prove the whole program, from the entrypoint, and not only its arithmetic? Yes: [001](experiments/001-launchpad) and [002](experiments/002-lock).
 - What must be assumed about the token program for that? It is written down in Lean. See "Assumed" in both notes.
 - Can a lock prove that nobody, its author included, can open it early? Yes: [002](experiments/002-lock).

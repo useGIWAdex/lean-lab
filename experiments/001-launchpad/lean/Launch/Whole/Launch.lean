@@ -87,7 +87,8 @@ theorem launch_whole
       c'.accts mint = some m ∧ m.owner = splTokenProgId ∧ (byteArrayReadU64 m.data 36).toNat = SUPPLY ∧
       byteArrayReadU32 m.data 0 = 0 ∧ byteArrayReadU32 m.data 46 = 0 ∧
       c'.accts vault = some v ∧ Holds mint v ∧ v.splAmount.toNat = SUPPLY ∧
-      byteArrayReadU32 v.data 72 = 0 ∧ byteArrayReadU32 v.data 129 = 0) ∧
+      byteArrayReadU32 v.data 72 = 0 ∧ byteArrayReadU32 v.data 129 = 0 ∧ creator ∈ signers) ∧
+    k ∈ signers ∧
     (∀ k' a, k' ≠ k → c.accts k' = some a → c'.accts k' = some a) := by
   let b := TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup
   obtain ⟨post, run, com⟩ := (ChainWireEnv.of_execute b exec changed).unpack
@@ -218,7 +219,7 @@ theorem launch_whole
   rw [← com] at hA' hm' hv' other
   refine ⟨?_, ⟨?_, A', hA', ?_, by omega, b0, ?_, ?_, ?_, ?_, ?_, _, by rw [c40]; exact hv', z3, by rw [amt]; exact sup⟩,
     ⟨_, _, _, _, _, at_key (by omega), at_key (by omega), at_key (by omega), ?_, ?_, ?_, hm', prog 2 _ _ a2 hreq_1, ?_, ?_, ?_, hv',
-      ⟨prog 3 _ _ a3 hreq_8, z3, ?_⟩, by rw [amt]; exact sup, ?_, ?_⟩, other⟩
+      ⟨prog 3 _ _ a3 hreq_8, z3, ?_⟩, by rw [amt]; exact sup, ?_, ?_, ?_⟩, ?_, other⟩
   · rw [← a1.bytes 0 (by omega), show UInt64.ofNat 0 = 0 from rfl, UInt64.add_zero]
     rw [dataW, UInt64.add_zero] at hreq
     exact hreq
@@ -238,5 +239,6 @@ theorem launch_whole
   · rw [← a3.address (o := 0) (by omega), ← a2.key, show UInt64.ofNat 0 = 0 from rfl, UInt64.add_zero]; exact hreq_10
   · rw [← a3.word32 (o := 72) (by omega)]; exact hreq_12
   · rw [← a3.word32 (o := 129) (by omega)]; exact hreq_14
-#print axioms launch_whole
+  · exact ((b.slot_info (nd ⟨0, by omega⟩)).2.2.2.2.2.2.2.1).mp (by assumption)
+  · exact ((b.slot_info (nd ⟨1, by omega⟩)).2.2.2.2.2.2.2.1).mp (by assumption)
 end Launch.Whole

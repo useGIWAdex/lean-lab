@@ -19,3 +19,7 @@ open Launch
 #print axioms Whole.known_instruction
 #print axioms Whole.whole
 #print axioms Whole.whole_history
+#print axioms Whole.sell_accepted
+#print axioms Whole.saleData_ok
+#print axioms Whole.Example.accepted
+#print axioms Whole.Example.dust

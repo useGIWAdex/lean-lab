@@ -1,6 +1,8 @@
 // The compiled lock in LiteSVM with Solana's real token program: what has to work, and what has to be refused.
-import fs from "node:fs"; import { LiteSVM, FailedTransactionMetadata } from "litesvm"; import * as K from "@solana/kit"; import * as L from "../client/lock.mjs";
-const so = process.argv[2] || new URL("../build/lock.so", import.meta.url).pathname, svm = new LiteSVM(), prog = (await K.generateKeyPairSigner()).address;
+import fs from "node:fs"; import { LiteSVM, FeatureSet, FailedTransactionMetadata } from "litesvm"; import * as K from "@solana/kit"; import * as L from "../client/lock.mjs";
+// CLASSIC=1: a network without SBPF v3 and with the old stack layout, like Solana Classic (see experiments/005-classic)
+function network() { if (!process.env.CLASSIC) return new LiteSVM(); const f = FeatureSet.allEnabled(); for (const x of ["5cC3foj77CWun58pC51ebHFUWavHWKarWyR5UUik7dnC", "7VgiehxNxu53KdxgLspGQY8myE6f7UokaWa4jsGcaSz", "CR3dVN2Yoo95Y96kLSTaziWDAQT2MNEpiWh5cqVq2pNE"]) f.deactivate(K.getBase58Encoder().encode(x)); return new LiteSVM().withFeatureSet(f).withBuiltins(); }
+const so = process.argv[2] || new URL("../build/lock.so", import.meta.url).pathname, svm = network(), prog = (await K.generateKeyPairSigner()).address;
 svm.addProgram(prog, fs.readFileSync(so));
 const user = async () => { const u = await K.generateKeyPairSigner(); svm.airdrop(u.address, K.lamports(10n ** 12n)); return u; };
 const rent = (n) => svm.minimumBalanceForRentExemption(n), raw = (a) => Buffer.from(svm.getAccount(a).data), held = (a) => raw(a).readBigUInt64LE(64);
