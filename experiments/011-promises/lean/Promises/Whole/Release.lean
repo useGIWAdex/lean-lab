@@ -188,14 +188,13 @@ theorem release_core
     exact ⟨by rw [keep_ _ (by omega) (by omega)]; exact m.on, by rw [keep_ _ (by omega) (by omega)]; exact m.topSol,
       by rw [keep_ _ (by omega) (by omega)]; exact m.topTok, by rw [keep_ _ (by omega) (by omega)]; exact m.since⟩
 
-/-- Instruction 7, whole. If the network accepts a release and something changed, then the change is exactly the release of
-the rules, at the time of the chain's clock: never before the cliff, never more than has come free, signed by the creator
-that the account names, and into the coin account in place 5. -/
-theorem release_whole
+/-- `release_whole`, said of a run of the program instead of a changed chain. -/
+theorem release_of_run
     {c c' : Chain} {metas : List TxAccMeta} {signers : List Pubkey} {ix : ByteArray} {progId : Pubkey}
     (bounds : AgaveTxBounds c metas signers ix) (nodup : (metas.map TxAccMeta.key).Nodup)
     (room : 1 ≤ ix.size) (opcode : byteArrayRead ix 0 = 7)
-    (exec : executeChainTxn c progId entrypoint metas signers ix = c') (changed : c' ≠ c)
+    {post : SvmState} (run : entrypoint ACC_MEM_LO (TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup).sPre = .ok () post)
+    (com : c' = commitTx c metas signers post)
     (live : ∀ k, metaIsWritable metas k = true → ∀ a, c.accts k = some a → a.lamports ≠ 0)
     {rent : Nat} {s : State} (g : Good s) {k : Pubkey} (hk : (metas[1]?).map TxAccMeta.key = some k) (sh : Shows c progId k rent s)
     (coin : Coin c k) :
@@ -205,8 +204,10 @@ theorem release_whole
       (c'.acctOrEmpty coins).splAmount.toNat = (c.acctOrEmpty coins).splAmount.toNat + (byteArrayReadU64 ix 1).toNat ∧
       (∀ k' a, k' ≠ byteArrayReadPubkey (c.acctOrEmpty k).data 72 → k' ≠ k → k' ≠ vault → k' ≠ coins → c.accts k' = some a → c'.accts k' = some a) ∧
       (∀ μ, Notes c k μ → Notes c' k μ) := by
-  let b := TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup
-  obtain ⟨post, run, com⟩ := (ChainWireEnv.of_execute b exec changed).unpack
+  revert run
+  generalize hb : TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup = b
+  intro run
+  have nd : ∀ j, b.nonDup j = true := by subst hb; exact fun _ => rfl
   svm_peel_prefix run with b
   have hOp := byte0 bounds b room opcode
   have hBranch := SymExec.step_loadU8 run
@@ -250,9 +251,9 @@ theorem release_whole
     rw [← ix_word bounds b (o := 1) (by omega)]
     exact word_same (by omega) fun x _ _ => sm x (by omega)
   obtain ⟨A, hA, _, zA, _⟩ := sh.curve
-  have a0 := slot_at b (fun _ => rfl) (i := 0) (by omega)
-  have a1 := slot_at b (fun _ => rfl) (i := 1) (by omega)
-  have a3 := slot_at b (fun _ => rfl) (i := 3) (by omega)
+  have a0 := slot_at b nd (i := 0) (by omega)
+  have a1 := slot_at b nd (i := 1) (by omega)
+  have a3 := slot_at b nd (i := 3) (by omega)
   rw [show b.acct ⟨1, by omega⟩ = A from acctOrEmpty_eq hA] at a1
   have ck : byteArrayReadPubkey A.data 72 = (metas[0]'(by omega)).key := by
     rw [← a1.address (o := 72) (by omega), ← a0.key]; exact hreq_4
@@ -261,8 +262,29 @@ theorem release_whole
   unfold Coin at coin
   rw [acctOrEmpty_eq hA, mk] at coin
   simp only [dataW] at hm hu₁
-  obtain ⟨t, st, sh', more, rest, notes⟩ := release_core bounds b (fun _ => rfl) h7 com live hreq hreq_6 htokProg hn hm hu hu₁ g sh coin
+  obtain ⟨t, st, sh', more, rest, notes⟩ := release_core bounds b nd h7 com live hreq hreq_6 htokProg hn hm hu hu₁ g sh coin
   simp only [am] at st more
   rw [acctOrEmpty_eq hA, ck]
   exact ⟨t, _, _, st, sh', a0.signed.mp h_sig_0, at_key (by omega), at_key (by omega), more, rest, notes⟩
+
+/-- Instruction 7, whole. If the network accepts a release and something changed, then the change is exactly the release of
+the rules, at the time of the chain's clock: never before the cliff, never more than has come free, signed by the creator
+that the account names, and into the coin account in place 5. -/
+theorem release_whole
+    {c c' : Chain} {metas : List TxAccMeta} {signers : List Pubkey} {ix : ByteArray} {progId : Pubkey}
+    (bounds : AgaveTxBounds c metas signers ix) (nodup : (metas.map TxAccMeta.key).Nodup)
+    (room : 1 ≤ ix.size) (opcode : byteArrayRead ix 0 = 7)
+    (exec : executeChainTxn c progId entrypoint metas signers ix = c') (changed : c' ≠ c)
+    (live : ∀ k, metaIsWritable metas k = true → ∀ a, c.accts k = some a → a.lamports ≠ 0)
+    {rent : Nat} {s : State} (g : Good s) {k : Pubkey} (hk : (metas[1]?).map TxAccMeta.key = some k) (sh : Shows c progId k rent s)
+    (coin : Coin c k) :
+    ∃ t vault coins, step s (.release c.unixTimestamp.toNat (byteArrayReadU64 ix 1).toNat) = some t ∧ Shows c' progId k rent t ∧
+      byteArrayReadPubkey (c.acctOrEmpty k).data 72 ∈ signers ∧
+      (metas[4]?).map TxAccMeta.key = some vault ∧ (metas[5]?).map TxAccMeta.key = some coins ∧
+      (c'.acctOrEmpty coins).splAmount.toNat = (c.acctOrEmpty coins).splAmount.toNat + (byteArrayReadU64 ix 1).toNat ∧
+      (∀ k' a, k' ≠ byteArrayReadPubkey (c.acctOrEmpty k).data 72 → k' ≠ k → k' ≠ vault → k' ≠ coins → c.accts k' = some a → c'.accts k' = some a) ∧
+      (∀ μ, Notes c k μ → Notes c' k μ) := by
+  obtain ⟨_, run, com⟩ := (ChainWireEnv.of_execute (TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup) exec changed).unpack
+  exact release_of_run bounds nodup room opcode run com live g hk sh coin
+
 end Promises.Whole

@@ -67,6 +67,23 @@ theorem readNow_answers {s : SvmState} (h : Level s) (date : s.unixTimestamp ≤
   refine andThen (a := s.unixTimestamp) (t := t) (congrArg (fun x => SvmStep.ok x t) rd) ?_
   exact andThen (require_succeeds _ _ _ (decide_eq_true date)) rfl
 
+/-- Asking for the time also leaves alone what the network keeps about the calls of this transaction. -/
+theorem readNow_quiet {s t : SvmState} {v : UInt64} (run : readNow s = .ok v t) : t.linkedCalleeProgs = s.linkedCalleeProgs ∧
+    t.txDataAllocated = s.txDataAllocated ∧ t.cpiBaselineMem = s.cpiBaselineMem := by
+  unfold readNow at run
+  obtain ⟨p, s₁, h₁, run⟩ := (bind_ok_iff ..).mp run
+  obtain ⟨rc, s₂, h₂, run⟩ := (bind_ok_iff ..).mp run
+  obtain ⟨_, run⟩ := SymExec.step_require run
+  obtain ⟨now, s₃, h₃, run⟩ := (bind_ok_iff ..).mp run
+  cases h₃
+  obtain ⟨_, run⟩ := SymExec.step_require run
+  cases run
+  obtain ⟨_, rfl⟩ := (stackAlloc_ok_iff ..).mp h₁
+  unfold sysGetClock at h₂
+  repeat' split at h₂
+  all_goals cases h₂
+  all_goals exact ⟨rfl, rfl, rfl⟩
+
 /-- **The note never stands in the way.** `watch` ends well for every coin and every clock. -/
 theorem watch_answers {s : SvmState} (a : AccountView) (o : Bool) (h : Level s) : ∃ t, watch a o s = .ok () t := by
   obtain ⟨now, s₁, r⟩ := softNow_answers h

@@ -81,3 +81,13 @@ open Promises
 #print axioms Whole.Example.dust
 #print axioms Whole.graduate_accepted
 #print axioms Whole.GraduateExample.accepted
+#print axioms Whole.held_accepted
+#print axioms Whole.heldData_ok
+#print axioms Whole.MoreExample.Held.accepted
+#print axioms Whole.release_accepted
+#print axioms Whole.releaseData_ok
+#print axioms Whole.MoreExample.Release.accepted
+#print axioms Whole.claimCreator_accepted
+#print axioms Whole.claimPad_accepted
+#print axioms Whole.MoreExample.Payout.accepted
+#print axioms Whole.MoreExample.Payout.pad_accepted

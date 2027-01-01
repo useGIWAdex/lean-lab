@@ -151,12 +151,13 @@ theorem byte0 {c : Chain} {metas : List TxAccMeta} {signers : List Pubkey} {ix :
   have h := ChainLiveness.serializeTx_ix_readU8 c metas signers ix progId bounds 0 room
   simpa only [TxSlotBundle.sPre, TxSlotBundle.specs, show (0 : UInt64) = UInt64.ofNat 0 from rfl, opcode] using h
 
-/-- Instruction 3, whole: the fees that wait for the creator go to the address the coin was launched from. -/
-theorem claimCreator_whole
+/-- `claimCreator_whole`, said of a run of the program instead of a changed chain. -/
+theorem claimCreator_of_run
     {c c' : Chain} {metas : List TxAccMeta} {signers : List Pubkey} {ix : ByteArray} {progId : Pubkey}
     (bounds : AgaveTxBounds c metas signers ix) (nodup : (metas.map TxAccMeta.key).Nodup)
     (room : 1 ≤ ix.size) (opcode : byteArrayRead ix 0 = 3)
-    (exec : executeChainTxn c progId entrypoint metas signers ix = c') (changed : c' ≠ c)
+    {post : SvmState} (run : entrypoint ACC_MEM_LO (TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup).sPre = .ok () post)
+    (com : c' = commitTx c metas signers post)
     (live : ∀ k, metaIsWritable metas k = true → ∀ a, c.accts k = some a → a.lamports ≠ 0)
     {rent : Nat} {s : State} (g : Good s) {k : Pubkey} (hk : (metas[0]?).map TxAccMeta.key = some k) (sh : Shows c progId k rent s) :
     ∃ t to, step s .claimCreator = some t ∧ Shows c' progId k rent t ∧
@@ -165,8 +166,10 @@ theorem claimCreator_whole
       (∀ k' a, k' ≠ k → c.accts k' = some a →
         ∃ a', c'.accts k' = some a' ∧ a'.owner = a.owner ∧ a'.data = a.data ∧ (k' ≠ to → a'.lamports = a.lamports))  ∧
       (∀ m, Notes c k m → Notes c' k m ∧ m.Pays s.pool (seen c.unixTimestamp)) := by
-  let b := TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup
-  obtain ⟨post, run, com⟩ := (ChainWireEnv.of_execute b exec changed).unpack
+  revert run
+  generalize hb : TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup = b
+  intro run
+  have nd : ∀ j, b.nonDup j = true := by subst hb; exact fun _ => rfl
   svm_peel_prefix run with b
   have hOp := byte0 bounds b room opcode
   have hBranch := SymExec.step_loadU8 run
@@ -191,16 +194,16 @@ theorem claimCreator_whole
   subst k0
   obtain ⟨_, m, hc, hd⟩ := (bind_ok_iff ..).mp hBranch
   obtain ⟨A, hA, _, zA, _⟩ := sh.curve
-  have a0 := slot_at b (fun _ => rfl) (i := 0) (by omega)
-  have a1 := slot_at b (fun _ => rfl) (i := 1) (by omega)
-  have o01 := slot_order bounds b (fun _ => rfl) (i := 0) (j := 1) (by omega) (by omega)
+  have a0 := slot_at b nd (i := 0) (by omega)
+  have a1 := slot_at b nd (i := 1) (by omega)
+  have o01 := slot_order bounds b nd (i := 0) (j := 1) (by omega) (by omega)
   rw [show b.acct ⟨0, _⟩ = A from acctOrEmpty_eq hA] at a0 o01
   have h0 := a0.hi; have h1 := a1.hi; have d0 := a0.dp
   have o120 : oCreatorFees.toNat = 120 := rfl
   change claim (b.slotPtr 0) (b.slotPtr 1) oCreatorFees b.sPre = _ at hc
   obtain ⟨sp, clock, cm⟩ := claim_mem hc (by omega) (by omega) (by decide)
   obtain ⟨far, day⟩ := requireDay_ok hd (by rw [sp]; change _ < STACK_MEM_HI.toNat; decide) (by rw [sp]; exact Nat.le_refl _)
-  obtain ⟨t, st, sh', pay, rest, notes⟩ := claim_core bounds b (fun _ => rfl) h2 oCreatorFees com live hreq hc far (Or.inl rfl) sh.rentPos g sh
+  obtain ⟨t, st, sh', pay, rest, notes⟩ := claim_core bounds b nd h2 oCreatorFees com live hreq hc far (Or.inl rfl) sh.rentPos g sh
   refine ⟨t, (metas[1]'(by omega)).key, by simpa using st, sh', ?_, pay, rest, fun μ n => ⟨notes μ n, ?_⟩⟩
   rotate_left
   · have M := n _ hA
@@ -217,8 +220,8 @@ theorem claimCreator_whole
     have := day μ s.pool ((congrArg UInt64.toNat (at_ 184 (by omega) (by omega))).trans M.on) ((congrArg UInt64.toNat (at_ 208 (by omega) (by omega))).trans M.since) st2
     rw [clock] at this
     exact this
-  have I0 := b.slot_info (i := ⟨0, by omega⟩) rfl
-  have I1 := b.slot_info (i := ⟨1, by omega⟩) rfl
+  have I0 := b.slot_info (i := ⟨0, by omega⟩) (nd _)
+  have I1 := b.slot_info (i := ⟨1, by omega⟩) (nd _)
   have hA' : b.acct ⟨0, by omega⟩ = A := acctOrEmpty_eq hA
   dsimp only at I0 I1
   rw [hA'] at I0
@@ -228,12 +231,30 @@ theorem claimCreator_whole
     (by rw [dataPtr_toNat_of_lt (a := b.slotPtr 0) (by omega)]; omega) I0.2.2.2.2.2.2.2.2.2
   exact (I1.2.2.2.1.symm.trans hreq_4.symm).trans this
 
-/-- Instruction 4, whole: the platform's fees go to the platform's address, which is part of the program. -/
-theorem claimPad_whole
+/-- Instruction 3, whole: the fees that wait for the creator go to the address the coin was launched from. -/
+theorem claimCreator_whole
+    {c c' : Chain} {metas : List TxAccMeta} {signers : List Pubkey} {ix : ByteArray} {progId : Pubkey}
+    (bounds : AgaveTxBounds c metas signers ix) (nodup : (metas.map TxAccMeta.key).Nodup)
+    (room : 1 ≤ ix.size) (opcode : byteArrayRead ix 0 = 3)
+    (exec : executeChainTxn c progId entrypoint metas signers ix = c') (changed : c' ≠ c)
+    (live : ∀ k, metaIsWritable metas k = true → ∀ a, c.accts k = some a → a.lamports ≠ 0)
+    {rent : Nat} {s : State} (g : Good s) {k : Pubkey} (hk : (metas[0]?).map TxAccMeta.key = some k) (sh : Shows c progId k rent s) :
+    ∃ t to, step s .claimCreator = some t ∧ Shows c' progId k rent t ∧
+      to = byteArrayReadPubkey (c.acctOrEmpty k).data 72 ∧
+      (c'.acctOrEmpty to).lamports.toNat + t.sol = (c.acctOrEmpty to).lamports.toNat + s.sol ∧
+      (∀ k' a, k' ≠ k → c.accts k' = some a →
+        ∃ a', c'.accts k' = some a' ∧ a'.owner = a.owner ∧ a'.data = a.data ∧ (k' ≠ to → a'.lamports = a.lamports))  ∧
+      (∀ m, Notes c k m → Notes c' k m ∧ m.Pays s.pool (seen c.unixTimestamp)) := by
+  obtain ⟨_, run, com⟩ := (ChainWireEnv.of_execute (TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup) exec changed).unpack
+  exact claimCreator_of_run bounds nodup room opcode run com live g hk sh
+
+/-- `claimPad_whole`, said of a run of the program instead of a changed chain. -/
+theorem claimPad_of_run
     {c c' : Chain} {metas : List TxAccMeta} {signers : List Pubkey} {ix : ByteArray} {progId : Pubkey}
     (bounds : AgaveTxBounds c metas signers ix) (nodup : (metas.map TxAccMeta.key).Nodup)
     (room : 1 ≤ ix.size) (opcode : byteArrayRead ix 0 = 4)
-    (exec : executeChainTxn c progId entrypoint metas signers ix = c') (changed : c' ≠ c)
+    {post : SvmState} (run : entrypoint ACC_MEM_LO (TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup).sPre = .ok () post)
+    (com : c' = commitTx c metas signers post)
     (live : ∀ k, metaIsWritable metas k = true → ∀ a, c.accts k = some a → a.lamports ≠ 0)
     {rent : Nat} {s : State} (g : Good s) {k : Pubkey} (hk : (metas[0]?).map TxAccMeta.key = some k) (sh : Shows c progId k rent s) :
     ∃ t to, step s .claimPad = some t ∧ Shows c' progId k rent t ∧
@@ -242,8 +263,10 @@ theorem claimPad_whole
       (∀ k' a, k' ≠ k → c.accts k' = some a →
         ∃ a', c'.accts k' = some a' ∧ a'.owner = a.owner ∧ a'.data = a.data ∧ (k' ≠ to → a'.lamports = a.lamports))  ∧
       (∀ m, Notes c k m → Notes c' k m) := by
-  let b := TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup
-  obtain ⟨post, run, com⟩ := (ChainWireEnv.of_execute b exec changed).unpack
+  revert run
+  generalize hb : TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup = b
+  intro run
+  have nd : ∀ j, b.nonDup j = true := by subst hb; exact fun _ => rfl
   svm_peel_prefix run with b
   have hOp := byte0 bounds b room opcode
   have hBranch := SymExec.step_loadU8 run
@@ -265,12 +288,29 @@ theorem claimPad_whole
   have k0 : (metas[0]'(by omega)).key = k := by
     rw [List.getElem?_eq_getElem (by omega)] at hk; exact Option.some.inj hk
   subst k0
-  obtain ⟨t, st, sh', pay, rest, notes⟩ := claim_core bounds b (fun _ => rfl) h2 oPadFees com live hreq hBranch (fun _ _ => rfl) (Or.inr rfl) sh.rentPos g sh
+  obtain ⟨t, st, sh', pay, rest, notes⟩ := claim_core bounds b nd h2 oPadFees com live hreq hBranch (fun _ _ => rfl) (Or.inr rfl) sh.rentPos g sh
   refine ⟨t, (metas[1]'(by omega)).key, st, sh', ?_, pay, rest, notes⟩
-  have I1 := b.slot_info (i := ⟨1, by omega⟩) rfl
+  have I1 := b.slot_info (i := ⟨1, by omega⟩) (nd _)
   dsimp only at I1
   refine I1.2.2.2.1.symm.trans ?_
   unfold readPubkey padKey
   rw [← hreq_4.1.1.1, ← hreq_4.1.1.2, ← hreq_4.1.2, ← hreq_4.2, UInt64.add_zero]
+
+/-- Instruction 4, whole: the platform's fees go to the platform's address, which is part of the program. -/
+theorem claimPad_whole
+    {c c' : Chain} {metas : List TxAccMeta} {signers : List Pubkey} {ix : ByteArray} {progId : Pubkey}
+    (bounds : AgaveTxBounds c metas signers ix) (nodup : (metas.map TxAccMeta.key).Nodup)
+    (room : 1 ≤ ix.size) (opcode : byteArrayRead ix 0 = 4)
+    (exec : executeChainTxn c progId entrypoint metas signers ix = c') (changed : c' ≠ c)
+    (live : ∀ k, metaIsWritable metas k = true → ∀ a, c.accts k = some a → a.lamports ≠ 0)
+    {rent : Nat} {s : State} (g : Good s) {k : Pubkey} (hk : (metas[0]?).map TxAccMeta.key = some k) (sh : Shows c progId k rent s) :
+    ∃ t to, step s .claimPad = some t ∧ Shows c' progId k rent t ∧
+      to = padKey ∧
+      (c'.acctOrEmpty to).lamports.toNat + t.sol = (c.acctOrEmpty to).lamports.toNat + s.sol ∧
+      (∀ k' a, k' ≠ k → c.accts k' = some a →
+        ∃ a', c'.accts k' = some a' ∧ a'.owner = a.owner ∧ a'.data = a.data ∧ (k' ≠ to → a'.lamports = a.lamports))  ∧
+      (∀ m, Notes c k m → Notes c' k m) := by
+  obtain ⟨_, run, com⟩ := (ChainWireEnv.of_execute (TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup) exec changed).unpack
+  exact claimPad_of_run bounds nodup room opcode run com live g hk sh
 
 end Promises.Whole
