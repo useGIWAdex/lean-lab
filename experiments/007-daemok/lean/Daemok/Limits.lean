@@ -27,7 +27,6 @@ structure Acct where
   -- kept only for the statements below, no rule reads them
   done : Int                         -- profit of the closed trades, costs included
   top  : Nat                         -- the highest worth ever looked at
-  n    : Nat                         -- buys since the last look
   deriving Repr
 
 def values (l : List Pos) : Nat := (l.map Pos.v).sum
@@ -62,7 +61,7 @@ inductive Act
   | look (t : Nat)                   -- the start of a minute: worth, the day's highest, the brake
   | buy (liq : Nat) (half : Bool)
 
-def begin : Acct := ⟨start, [], [], 0, none, 0, start, 0⟩
+def begin : Acct := ⟨start, [], [], 0, none, 0, start⟩
 
 def step (risk : Nat) (a : Acct) : Act → Option Acct
   | .price f => some { a with pos := a.pos.mapIdx (fun i p => { p with v := f i }), brk := none }
@@ -81,16 +80,16 @@ def step (risk : Nat) (a : Acct) : Act → Option Acct
   | .look t =>
     if t < a.now then none
     else some { a with now := t, eq := (t, worth a) :: a.eq, brk := some (worth a, high a.eq t (worth a)),
-                       top := max a.top (worth a), n := 0 }
+                       top := max a.top (worth a) }
   | .buy liq half =>
     match a.brk with
     | none => none
-    | some (bw, bhi) =>
-      if braked bw bhi ∨ a.pos.length ≥ maxPos then none
+    | some (_, bhi) =>
+      if braked (worth a) bhi ∨ a.pos.length ≥ maxPos then none
       else
-        let s := size risk (worth a) a.cash liq half bw bhi
+        let s := size risk (worth a) a.cash liq half (worth a) bhi
         if s = 0 then none
-        else some { a with cash := a.cash - paid s, pos := ⟨s, s, s, 0, false⟩ :: a.pos, n := a.n + 1 }
+        else some { a with cash := a.cash - paid s, pos := ⟨s, s, s, 0, false⟩ :: a.pos }
 
 /-- Every account the rules can lead to, whatever the market does. -/
 inductive Reach (risk : Nat) : Acct → Prop
@@ -177,8 +176,9 @@ structure Inv (a : Acct) : Prop where
   szs  : ∀ p ∈ a.pos, p.s0 * 20 ≤ a.top
   gots : ∀ p ∈ a.pos, p.half = false → p.got = 0
   brk  : ∀ bw bhi, a.brk = some (bw, bhi) →
-           bw ≤ bhi ∧ bw ≤ a.top ∧ worth a ≤ bw ∧ bw * 2000 ≤ worth a * 2000 + a.n * bw ∧ a.n ≤ a.pos.length
+           bw ≤ bhi ∧ bw ≤ a.top ∧ worth a ≤ bw
 
+set_option maxRecDepth 20000 in
 set_option maxRecDepth 20000 in
 theorem fee_ok {W B M N F : Nat} (e1 : N = M + B) (b4 : B * 2000 ≤ W * 2000 + M) (e2 : F * 2000 ≤ B) (e3 : F ≤ W) :
     B * 2000 ≤ (W - F) * 2000 + N := by omega
@@ -231,8 +231,7 @@ theorem inv_step {risk a b x} (i : Inv a) (h : step risk a x = some b) : Inv b :
       intro bw bhi e
       simp only [Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨rfl, rfl⟩ := e
-      refine ⟨high_ge _ _ _, Nat.le_max_right _ _, Nat.le_refl _, ?_, Nat.zero_le _⟩
-      simp [worth]
+      exact ⟨high_ge _ _ _, Nat.le_max_right _ _, Nat.le_refl _⟩
   | buy liq half =>
     simp only [step] at h
     split at h
@@ -245,9 +244,9 @@ theorem inv_step {risk a b x} (i : Inv a) (h : step risk a x = some b) : Inv b :
         · cases h
         · rename_i h0
           simp only [Option.some.injEq] at h; subst h
-          obtain ⟨b1, b2, b3, b4, b5⟩ := i.brk _ _ hb
-          generalize hs : size risk (worth a) a.cash liq half bw bhi = s at h0 ⊢
-          have hcap := size_cap hs h0 b1 (fun h => hc (Or.inl h))
+          obtain ⟨b1, b2, b3⟩ := i.brk _ _ hb
+          generalize hs : size risk (worth a) a.cash liq half (worth a) bhi = s at h0 ⊢
+          have hcap := size_cap hs h0 (Nat.le_trans b3 b1) (fun h => hc (Or.inl h))
           obtain ⟨_, ⟨q, hq⟩, _, _, hpay⟩ := size_spec hs h0
           have e : cent = 10000 := rfl
           rw [e] at hq
@@ -267,14 +266,10 @@ theorem inv_step {risk a b x} (i : Inv a) (h : step risk a x = some b) : Inv b :
           · intro x y e'
             simp only [hb, Option.some.injEq, Prod.mk.injEq] at e'
             obtain ⟨rfl, rfl⟩ := e'
-            have hw' : worth { a with cash := a.cash - paid s, pos := ⟨s, s, s, 0, false⟩ :: a.pos, n := a.n + 1 } = worth a - 100 * q := by
+            have hw' : worth { a with cash := a.cash - paid s, pos := ⟨s, s, s, 0, false⟩ :: a.pos } = worth a - 100 * q := by
               simp only [worth, values, List.map_cons, List.sum_cons] at hw ⊢; exact hw
             rw [hw']
-            refine ⟨b1, b2, by omega, ?_, by simp only [List.length_cons]; omega⟩
-            have e1 : (a.n + 1) * bw = a.n * bw + bw := Nat.succ_mul _ _
-            have e2 : 100 * q * 2000 ≤ bw := by omega
-            have e3 := fee_ok e1 b4 e2 (show 100 * q ≤ worth a by omega)
-            exact e3
+            exact ⟨b1, b2, by omega⟩
 
 theorem inv {risk a} (h : Reach risk a) : Inv a := by
   induction h with
@@ -297,9 +292,9 @@ theorem every_buy {risk a b liq half} (h : Reach risk a) (hs : step risk a (.buy
       ∧ p.s0 * 200 ≤ liq                                          -- 0.5 % of the pool at most
       ∧ least ≤ p.s0
       ∧ a.pos.length < 5
-      ∧ hi * 9675 < worth a * 10000                               -- less than 3.25 % under the day's highest
-      ∧ (∃ w, a.brk = some (w, hi) ∧ ¬ braked w hi                -- the brake was off at this minute's look …
-          ∧ p.s0 * hi ≤ (30 * w - 29 * hi) * (worth a / 20)) := by  -- … and made the buy smaller by 30 × the fall
+      ∧ (∃ w, a.brk = some (w, hi) ∧ worth a ≤ w)                 -- hi: the day's highest, read at this minute's look
+      ∧ worth a * 100 > hi * 97                                   -- right before the buy the account is less than 3 % under it
+      ∧ p.s0 * hi ≤ (30 * worth a - 29 * hi) * (worth a / 20) := by  -- and the buy is smaller by 30 × the fall
   have i := inv h
   simp only [step] at hs
   split at hs
@@ -312,17 +307,14 @@ theorem every_buy {risk a b liq half} (h : Reach risk a) (hs : step risk a (.buy
       · cases hs
       · rename_i h0
         simp only [Option.some.injEq] at hs; subst hs
-        obtain ⟨b1, b2, b3, b4, b5⟩ := i.brk _ _ hb
-        generalize hz : size risk (worth a) a.cash liq half bw bhi = s at h0 ⊢
-        have hcap := size_cap hz h0 b1 (fun h => hc (Or.inl h))
+        obtain ⟨b1, b2, b3⟩ := i.brk _ _ hb
+        generalize hz : size risk (worth a) a.cash liq half (worth a) bhi = s at h0 ⊢
+        have hcap := size_cap hz h0 (Nat.le_trans b3 b1) (fun h => hc (Or.inl h))
         obtain ⟨c1, _, c2, c3, hpay⟩ := size_spec hz h0
         have e5 : maxPos = 5 := rfl
-        have hn : a.n ≤ 4 := by omega
-        have hm : a.n * bw ≤ 4 * bw := Nat.mul_le_mul_right _ hn
-        have hbk : ¬ braked bw bhi := fun h => hc (Or.inl h)
-        have hbk' := hbk
-        unfold braked at hbk'
-        exact ⟨_, bhi, rfl, by simp only; omega, hcap, c3, c1, by omega, by omega, bw, hb, hbk, c2⟩
+        have hbk : ¬ braked (worth a) bhi := fun h => hc (Or.inl h)
+        unfold braked at hbk
+        exact ⟨_, bhi, rfl, by simp only; omega, hcap, c3, c1, by omega, ⟨bw, hb, b3⟩, by omega, c2⟩
 
 /-- 4. A look 3 % or more under any worth of the last 24 hours stops every buy, until the next look. -/
 theorem brake_stops {risk a b c t q liq half} (hq : q ∈ a.eq) (hd : q.1 + day > t) (hw : worth a * 100 ≤ q.2 * 97)
@@ -333,7 +325,8 @@ theorem brake_stops {risk a b c t q liq half} (hq : q ∈ a.eq) (hd : q.1 + day 
   · simp only [Option.some.injEq] at hl; subst hl
     have := high_mem t a.eq (worth a) q hq hd
     have hb : braked (worth a) (high a.eq t (worth a)) := by unfold braked; omega
-    simp [step, hb]
+    have hb' : braked (worth { a with now := t, eq := (t, worth a) :: a.eq, brk := some (worth a, high a.eq t (worth a)), top := max a.top (worth a) }) (high a.eq t (worth a)) := hb
+    simp [step, hb']
 
 /-- No buy at all without a look since the last price. -/
 theorem look_first {risk a b f liq half} (hp : step risk a (.price f) = some b) : step risk b (.buy liq half) = none := by
