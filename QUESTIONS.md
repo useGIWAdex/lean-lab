@@ -5,6 +5,7 @@
 - Can we prove that the launchpad accepts every honest fee payout too? For a launch, a buy and a sale we have it. In [011](experiments/011-promises) we have it for all eight instructions.
 - Can we prove that the vault's address belongs to its curve or lock right after it is made? For the vesting lock we have it. In 001 and 002 the programs check it, and the theorems don't restate it.
 - Can the read-bounds check of `lean-svm build --certify` find a certificate for 001 and 002?
+- Can we prove what the vault's calls show to other programs? It is the one proof that its file still needs: [013](experiments/013-the-file-itself).
 
 **For later experiments**
 
@@ -14,6 +15,7 @@
 
 **Answered**
 
+- Do our promises hold for the file that the network runs, and not only for the source? For six files that differ a little from the published ones, yes: [013](experiments/013-the-file-itself).
 - Do our programs do the same in an engine that somebody else wrote? Yes, in all the transactions of our tests: [012](experiments/012-second-engine).
 - Can one proof cover every choice that a creator makes at a launch? Yes, if the choices are part of the theorem: [011](experiments/011-promises).
 - Can one instruction turn a curve into its pool, so that nobody chooses the amounts? Yes, and no money has to move: [010](experiments/010-graduation-in-place).

@@ -1,0 +1,66 @@
+--- a/Pool/Program.lean
++++ b/Pool/Program.lean
+@@ -69,7 +69,7 @@
+                    w2 == TOKEN_PROG_W2 && w3 == TOKEN_PROG_W3) Err.illegalOwner
+ 
+ /-- The pool account is ours, in use and writable. -/
+-@[noinline] def requirePool (pool : AccountView) (progId : Ptr) : SolanaM Unit := do
++@[inline] def requirePool (pool : AccountView) (progId : Ptr) : SolanaM Unit := do
+   AccountView.requireNonDup pool
+   SolanaM.require (← AccountView.isWritable pool) Err.invalidAccountData
+   SolanaM.require (← pubkeyEq (AccountView.ownerPtr pool) progId) Err.illegalOwner
+@@ -77,11 +77,11 @@
+   SolanaM.require ((← AccountView.readDataU8 pool 0) == 1) Err.uninitializedAccount
+ 
+ /-- `acc` is the account whose address the pool keeps at `off`. -/
+-@[noinline] def requireKept (pool acc : AccountView) (off : UInt64) : SolanaM Unit := do
++@[inline] def requireKept (pool acc : AccountView) (off : UInt64) : SolanaM Unit := do
+   AccountView.requireNonDup acc
+   SolanaM.require (← pubkeyEq (AccountView.dataPtr pool + off) (AccountView.keyPtr acc)) Err.invalidAccountData
+ 
+-@[noinline] def openPool (creator : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def openPool (creator : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 10) Err.invalidInstructionData
+   let pool ← AccountView.nextCursor creator
+   let mint  ← AccountView.nextCursor pool
+@@ -154,8 +154,9 @@
+   AccountView.writeDataU64 pool oCreatorFees cf'
+   AccountView.writeDataU64 pool oPadFees pf'
+ 
+-@[noinline] def buy (buyer : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def buy (buyer : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 17) Err.invalidInstructionData
++  AccountView.requireNonDup buyer
+   let pool   ← AccountView.nextCursor buyer
+   let auth    ← AccountView.nextCursor pool
+   let mint    ← AccountView.nextCursor auth
+@@ -189,8 +190,9 @@
+   AccountView.setLamports pool a
+   AccountView.setLamports to b
+ 
+-@[noinline] def sell (seller : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def sell (seller : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 17) Err.invalidInstructionData
++  AccountView.requireNonDup seller
+   let pool   ← AccountView.nextCursor seller
+   let mint    ← AccountView.nextCursor pool
+   let vault   ← AccountView.nextCursor mint
+@@ -214,7 +216,7 @@
+   keep pool q
+ 
+ /-- Pay the fees kept at `off` to `to` and set them to zero. -/
+-@[noinline] def claim (pool to : AccountView) (off : UInt64) : SolanaM Unit := do
++@[inline] def claim (pool to : AccountView) (off : UInt64) : SolanaM Unit := do
+   SolanaM.require (← AccountView.isWritable to) Err.invalidAccountData
+   let fees ← loadU64 (AccountView.dataPtr pool) off
+   payOut pool to fees
+--- a/Pool/Whole/Accept.lean
++++ b/Pool/Whole/Accept.lean
+@@ -308,6 +308,7 @@
+   refine andThen (require_succeeds _ _ _ rfl) ?_
+   unfold sell
+   refine andThen (require_succeeds _ _ _ (by rw [len17]; decide)) ?_
++  refine andThen ((AccountView.requireNonDup_ok_iff ..).mpr ⟨f0.marker, rfl⟩) ?_
+   refine andThen (next 0 (by decide)) ?_
+   refine andThen (next 1 (by decide)) ?_
+   refine andThen (next 2 (by decide)) ?_

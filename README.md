@@ -16,6 +16,7 @@ The sign on the coins, `⊢`, is Lean's own: it stands before the thing that has
 
 | No. | Question | Status |
 | --- | --- | --- |
+| [013](experiments/013-the-file-itself) | Can Lean's kernel check the program file itself, and not only the source? | Not the seven files that we published. With small changes yes for six programs, and then our whole-program theorems hold for these files too. The vault is not done yet. |
 | [012](experiments/012-second-engine) | Do our programs do the same in an engine that somebody else wrote? | Yes, in 8,264 transactions. One refusal cost one compute unit more, and that was the engine. |
 | [011](experiments/011-promises) | Can creators pick their promises, and one proof cover every choice? | Yes, for the whole program: the fee, a lock on the creator's own coins, a goal with a full refund, and a creator who is paid only after a good day. It also accepts every honest request. Our first refund could be blocked for a few lamports. |
 | [010](experiments/010-graduation-in-place) | Can a coin graduate without anybody moving its money? | Yes, for the whole program. The curve turns into the pool in the same account, once, and anybody can start it. Our first version could be robbed although its proofs were correct. |
