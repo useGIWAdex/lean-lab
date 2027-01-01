@@ -1,0 +1,19 @@
+[package]
+name = "two-engines"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[dependencies]
+lean-svm-jit = { git = "https://github.com/aeyakovenko/lean-svm-jit", rev = "3fadd19c66da1c635b949f6ded6639f69e94f50d" }
+litesvm = "0.18.2"
+solana-account = "4"
+solana-address = "~2.7.0"
+solana-clock = "3"
+solana-rent = "4.4.0"
+solana-transaction = { version = "4", features = ["wincode"] }
+wincode = "0.6.3"
+[profile.release]
+debug = false
+incremental = false
+
+[workspace]
