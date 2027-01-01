@@ -16,6 +16,7 @@ The sign on the coins, `⊢`, is Lean's own: it stands before the thing that has
 
 | No. | Question | Status |
 | --- | --- | --- |
+| [007](experiments/007-daemok) | Can a trading bot prove its limits? | Yes, for its money rules, whatever prices do. Not for profit. |
 | [006](experiments/006-speed) | Does a whole launchpad in Lean cost more than one in Rust? | Done. They are close: a buy costs 0.8 % more, a sale 6.1 % less. |
 | [005](experiments/005-classic) | Can the same programs run on Solana Classic? | Yes, in our tests with Classic's settings. Not on the network yet. |
 | [004](experiments/004-vesting) | Can a program prove that coins come free only as time passes? | Yes, for this program. Proved for every instruction, signer and history. |
