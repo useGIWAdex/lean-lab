@@ -2,6 +2,8 @@
 
 # Lean Lab
 
+[![proofs](https://github.com/useGIWAdex/lean-lab/actions/workflows/proofs.yml/badge.svg)](https://github.com/useGIWAdex/lean-lab/actions/workflows/proofs.yml)
+
 Experiments in writing Solana programs in [Lean 4](https://lean-lang.org), where the promises of a program can be proved and not only tested. We compile with [lean-svm](https://github.com/aeyakovenko/lean-svm).
 
 A test tries many cases. A proof covers all of them. We want to know how much of a real program can be proved today, what it costs, and what is still left to trust.
@@ -14,16 +16,18 @@ The sign on the coins, `⊢`, is Lean's own: it stands before the thing that has
 
 | No. | Question | Status |
 | --- | --- | --- |
-| [001](experiments/001-launchpad) | Can a token launchpad prove that holders can always sell? | The rules and the arithmetic are proved. The account handling is tested only. |
+| [003](experiments/003-graduation) | Does "holders can always sell" survive a move to an outside pool? | Done for the rules. They can still sell, but together they get 79 % of the SOL and not all of it. |
+| [002](experiments/002-lock) | Can a lock prove that nobody, its author included, can open it early? | Yes, for this program. Proved for every instruction, signer and history. |
+| [001](experiments/001-launchpad) | Can a token launchpad prove that holders can always sell? | Yes, for this program. Every transaction it accepts is proved to be one step of the rules. |
 | [000](https://github.com/useGIWAdex/lean-vs-rust) | Is a program written in Lean slower than one written in Rust? | Done. About 1 % more compute units in one small program. |
 
-What we want to find out next is in [QUESTIONS.md](QUESTIONS.md).
+What we want to find out next is in [QUESTIONS.md](QUESTIONS.md). What an outside reviewer needs is in [AUDIT.md](AUDIT.md).
 
 ## How we work
 
 1. **One question for each experiment.** It is written down before the code.
 2. **Proved, tested and assumed are kept apart.** Every note has a list for each, and we do not call something proved when it is only tested.
-3. **Anybody can repeat it.** Each note pins the versions and gives the commands.
+3. **Anybody can repeat it.** Each note pins the versions and gives the commands. GitHub runs them again after every change, and the badge above shows the result.
 4. **What did not work stays in the note.**
 5. **Test networks only.** Nothing here has been audited. Don't put funds behind it.
 

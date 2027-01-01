@@ -11,3 +11,11 @@ open Launch
 #print axioms Rules.sell_split
 #print axioms Matches.quoteBuy_is_the_rule
 #print axioms Matches.quoteSell_is_the_rule
+#print axioms Whole.launch_whole
+#print axioms Whole.buy_whole
+#print axioms Whole.sell_whole
+#print axioms Whole.claimCreator_whole
+#print axioms Whole.claimPad_whole
+#print axioms Whole.known_instruction
+#print axioms Whole.whole
+#print axioms Whole.whole_history

@@ -1,0 +1,6 @@
+name = "graduation"
+version = "0.1.0"
+defaultTargets = ["Graduation"]
+
+[[lean_lib]]
+name = "Graduation"

@@ -2,7 +2,7 @@
 
 **Question.** A launchpad asks people to believe four things: no more coins can be made, they can always sell, nobody can take the money, and the fees stay as announced. Can we prove them?
 
-**Short answer.** For the rules, yes, for every possible history of trades. For the compiled program, partly: its arithmetic is proved to follow the rules, and its account handling is tested but not proved yet.
+**Short answer.** Yes, for this program, with the assumptions listed below. The four promises are proved for the rules, and every transaction that the program accepts is proved to be one step of those rules, from the bytes of the transaction to the accounts on the chain.
 
 Not audited. Test network only. You can try it at [giwadex.com/lean](https://giwadex.com/lean).
 
@@ -27,6 +27,17 @@ Not audited. Test network only. You can try it at [giwadex.com/lean](https://giw
 
 [`Matches.lean`](lean/Launch/Matches.lean) connects the program to the rules. Whenever `quoteBuy` or `quoteSell`, which work on 64-bit numbers, let a trade through, the result is exactly the one in the rules.
 
+[`Whole.lean`](lean/Launch/Whole.lean) and the files in [`Whole/`](lean/Launch/Whole) do the same for the whole program, from its entrypoint. They cover which accounts it reads, what it checks, what it writes, and what the calls to the token and system programs move:
+
+| Theorem | What it says |
+| --- | --- |
+| `launch_whole` | After an accepted launch the curve is in the starting state, the vault holds all coins, and nobody can make or freeze any. |
+| `buy_whole`, `sell_whole` | An accepted trade is exactly the trade of the rules. The trader pays and gets exactly those amounts, and no other account changes. |
+| `claimCreator_whole`, `claimPad_whole` | A fee payout is exactly the payout of the rules. |
+| `known_instruction` | The program has no sixth instruction. |
+| `whole` | Any accepted transaction about a curve is one step of the rules. |
+| `whole_history` | After a launch and any number of such transactions, with other people's activity in between, the curve's account still holds all the SOL it owes to holders and every unpaid fee. |
+
 There is no `sorry`. The theorems depend only on `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Tested
@@ -45,13 +56,17 @@ We also ran it on Solana's test network on December 31, 2026: a launch, a buy, a
 
 ## Not proved
 
-- **The account handling.** That `launch`, `buy`, `sell` and `claim` check, read and write the right accounts is tested, not proved. So "the program keeps the four promises" is not a theorem yet. This is the next step.
+- **That the network will accept a sale.** The theorems say that a sale is covered, and what an accepted one does. That the program accepts every honest sale is tested.
+- **That `launch` leaves the vault with the program's own address.** The program checks it, but `launch_whole` doesn't restate it.
 - **Selling is not guaranteed by a wallet or a network.** The theorem is about the curve. It does not cover a seller's price limit, a wallet without SOL for the network fee, or a cluster that is down.
 - **The upgrade key.** On the test network we can still replace the program. The promises would need that key to be gone.
 
 ## Assumed
 
-- Solana's runtime and its token program do what they say.
+- Solana's runtime does what it says, and the token and system programs behave like lean-svm's models of them.
+- The transaction fits the network's limits and lists each account once. Accounts that it may write hold some lamports.
+- Two accounts of a coin never hold more than its supply together, and a launched coin is never marked as wrapped SOL. The token program keeps both true.
+- For `whole_history`: without this program, others can only send SOL to the curve or coins to its vault.
 - The step from the Lean source to the compiled file. `build --certify` accepts this program, with its lowering, optimization and refinement checks passing. Its separate read-bounds check finds no certificate. [lean-svm's audit guide](https://github.com/aeyakovenko/lean-svm/blob/main/AUDIT.md) describes what each check covers.
 
 ## Repeat it
@@ -61,7 +76,7 @@ You need [elan](https://github.com/leanprover/elan) and Node 22. Building lean-s
 ```sh
 # check the proofs, then compile
 cd lean
-lake build
+./check.sh
 lake exe lean-svm build Launch.Program Launch.Program.entrypoint -o ../build/launch.so --certify
 cd ..
 
