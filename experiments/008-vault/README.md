@@ -32,6 +32,7 @@ These cover the whole program: every instruction it accepts, whoever signs, and 
 | `outsiders` | Without the owner's or the trader's signature, the vault's settings don't change and its SOL doesn't go down. |
 | `without_owner` | Without the owner's signature, the owner, the trader, the till, the launchpad and the limits stay the same. One instruction takes out `max` at most, and all of it goes to the till. |
 | `coins_move` | An account that isn't this program's changes its data or its owner only in a swap signed by the trader, a `take` signed by the owner, or when the till pays its vault. |
+| `withdraw_accepted` | The program accepts every honest withdrawal. The owner gets exactly what they asked for, and no other account changes. It is in [`Accept.lean`](lean/Vault/Accept.lean). |
 
 There is no `sorry`. The theorems depend only on `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -52,7 +53,7 @@ The vault limits how much is at risk. It doesn't make trades good. A thief with 
 
 - **That a swap's SOL and coins come back to the till.** The program checks that the coin account belongs to the till, and this is tested. It isn't a theorem.
 - **That another vault can't sign for this till.** This needs two different vaults never to share an address, which comes from SHA-256.
-- **That the owner can always withdraw.** The theorems say what an accepted instruction does. That an honest withdrawal is accepted is tested.
+- **The network's own rule for a deposit.** `withdraw_accepted` is about the program, which asks that at least one lamport stays. The network also refuses to leave an account with less than its storage deposit. So the owner can take everything above that deposit.
 - **A limit for a whole day.** The theorems are about one instruction. The `gap` is in `vault_safe`, but no theorem adds the draws up.
 - **The upgrade key.** Whoever can replace the program can replace its rules.
 

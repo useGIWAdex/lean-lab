@@ -14,3 +14,5 @@ open Vest
 #print axioms same_elsewhere
 #print axioms never_too_much
 #print axioms always_the_rest
+#print axioms withdraw_accepted
+#print axioms Example.accepted

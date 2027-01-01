@@ -8,3 +8,5 @@ open Lock
 #print axioms stays_locked_elsewhere
 #print axioms stays_locked
 #print axioms never_early
+#print axioms unlock_accepted
+#print axioms Example.accepted
