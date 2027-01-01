@@ -2,7 +2,7 @@
 
 **About the programs we have**
 
-- Can we prove that the launchpad accepts every honest fee payout too? For a launch, a buy and a sale we have it. In [011](experiments/011-promises) the same is open for the coins that a creator holds back.
+- Can we prove that the launchpad accepts every honest fee payout too? For a launch, a buy and a sale we have it. In [011](experiments/011-promises) we have it for all eight instructions.
 - Can we prove that the vault's address belongs to its curve or lock right after it is made? For the vesting lock we have it. In 001 and 002 the programs check it, and the theorems don't restate it.
 - Can the read-bounds check of `lean-svm build --certify` find a certificate for 001 and 002?
 

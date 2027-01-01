@@ -233,14 +233,13 @@ theorem held_core
     rw [pay, UInt64.toNat_sub_of_le _ _ (UInt64.le_iff_toNat_le.mpr enough)]
     omega
 
-/-- Instruction 6, whole. If the network accepts a purchase to hold and something changed, then the change is exactly the
-held purchase of the rules, at the time of the chain's clock: it was before the cliff, the creator that the account names
-paid, and no account other than the creator's and the coin's is different: not one coin moved. -/
-theorem held_whole
+/-- `held_whole`, said of a run of the program instead of a changed chain. -/
+theorem held_of_run
     {c c' : Chain} {metas : List TxAccMeta} {signers : List Pubkey} {ix : ByteArray} {progId : Pubkey}
     (bounds : AgaveTxBounds c metas signers ix) (nodup : (metas.map TxAccMeta.key).Nodup)
     (room : 1 ≤ ix.size) (opcode : byteArrayRead ix 0 = 6)
-    (exec : executeChainTxn c progId entrypoint metas signers ix = c') (changed : c' ≠ c)
+    {post : SvmState} (run : entrypoint ACC_MEM_LO (TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup).sPre = .ok () post)
+    (com : c' = commitTx c metas signers post)
     (live : ∀ k, metaIsWritable metas k = true → ∀ a, c.accts k = some a → a.lamports ≠ 0)
     {rent : Nat} {s : State} (g : Good s) {k : Pubkey} (hk : (metas[1]?).map TxAccMeta.key = some k) (sh : Shows c progId k rent s) :
     ∃ t creator, step s (.buyHeld c.unixTimestamp.toNat (byteArrayReadU64 ix 1).toNat) = some t ∧ Shows c' progId k rent t ∧
@@ -248,8 +247,10 @@ theorem held_whole
       (c'.acctOrEmpty creator).lamports.toNat + (byteArrayReadU64 ix 1).toNat = (c.acctOrEmpty creator).lamports.toNat ∧
       (∀ k' a, k' ≠ creator → k' ≠ k → c.accts k' = some a → c'.accts k' = some a) ∧
       (∀ μ, Notes c k μ → Notes c' k (μ.next (!s.pool) t.pool t.vSol t.vTok (seen c.unixTimestamp))) := by
-  let b := TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup
-  obtain ⟨post, run, com⟩ := (ChainWireEnv.of_execute b exec changed).unpack
+  revert run
+  generalize hb : TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup = b
+  intro run
+  have nd : ∀ j, b.nonDup j = true := by subst hb; exact fun _ => rfl
   svm_peel_prefix run with b
   have hOp := byte0 bounds b room opcode
   have hBranch := SymExec.step_loadU8 run
@@ -290,14 +291,33 @@ theorem held_whole
     rw [← ix_word bounds b (o := 1) (by omega)]
     exact word_same (by omega) fun x _ _ => sm x (by omega)
   obtain ⟨A, hA, _, zA, _⟩ := sh.curve
-  have a0 := slot_at b (fun _ => rfl) (i := 0) (by omega)
-  have a1 := slot_at b (fun _ => rfl) (i := 1) (by omega)
+  have a0 := slot_at b nd (i := 0) (by omega)
+  have a1 := slot_at b nd (i := 1) (by omega)
   rw [show b.acct ⟨1, by omega⟩ = A from acctOrEmpty_eq hA] at a1
   have ck : byteArrayReadPubkey A.data 72 = (metas[0]'(by omega)).key := by
     rw [← a1.address (o := 72) (by omega), ← a0.key]; exact hreq_4
   simp only [dataW] at hq hreq_5 hh tail
   have hh' := u64_add_toNat_noWrap hh
-  obtain ⟨t, st, sh', pay, rest, notes⟩ := held_core bounds b (fun _ => rfl) h3 com live hreq hreq_4 hsysProg hn hreq_5 hq hh' hp tail g sh
+  obtain ⟨t, st, sh', pay, rest, notes⟩ := held_core bounds b nd h3 com live hreq hreq_4 hsysProg hn hreq_5 hq hh' hp tail g sh
   simp only [am] at st pay
   exact ⟨t, _, st, sh', by rw [acctOrEmpty_eq hA]; exact ck.symm, a0.signed.mp h_sig_0, pay, rest, notes⟩
+
+/-- Instruction 6, whole. If the network accepts a purchase to hold and something changed, then the change is exactly the
+held purchase of the rules, at the time of the chain's clock: it was before the cliff, the creator that the account names
+paid, and no account other than the creator's and the coin's is different: not one coin moved. -/
+theorem held_whole
+    {c c' : Chain} {metas : List TxAccMeta} {signers : List Pubkey} {ix : ByteArray} {progId : Pubkey}
+    (bounds : AgaveTxBounds c metas signers ix) (nodup : (metas.map TxAccMeta.key).Nodup)
+    (room : 1 ≤ ix.size) (opcode : byteArrayRead ix 0 = 6)
+    (exec : executeChainTxn c progId entrypoint metas signers ix = c') (changed : c' ≠ c)
+    (live : ∀ k, metaIsWritable metas k = true → ∀ a, c.accts k = some a → a.lamports ≠ 0)
+    {rent : Nat} {s : State} (g : Good s) {k : Pubkey} (hk : (metas[1]?).map TxAccMeta.key = some k) (sh : Shows c progId k rent s) :
+    ∃ t creator, step s (.buyHeld c.unixTimestamp.toNat (byteArrayReadU64 ix 1).toNat) = some t ∧ Shows c' progId k rent t ∧
+      creator = byteArrayReadPubkey (c.acctOrEmpty k).data 72 ∧ creator ∈ signers ∧
+      (c'.acctOrEmpty creator).lamports.toNat + (byteArrayReadU64 ix 1).toNat = (c.acctOrEmpty creator).lamports.toNat ∧
+      (∀ k' a, k' ≠ creator → k' ≠ k → c.accts k' = some a → c'.accts k' = some a) ∧
+      (∀ μ, Notes c k μ → Notes c' k (μ.next (!s.pool) t.pool t.vSol t.vTok (seen c.unixTimestamp))) := by
+  obtain ⟨_, run, com⟩ := (ChainWireEnv.of_execute (TxCommitFrame.AgaveConstructiveStep.ofBounds (progId := progId) bounds nodup) exec changed).unpack
+  exact held_of_run bounds nodup room opcode run com live g hk sh
+
 end Promises.Whole

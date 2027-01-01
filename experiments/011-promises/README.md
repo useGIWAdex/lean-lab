@@ -55,6 +55,25 @@ Smaller starts make a graduation cheap enough to watch. A curve that starts at 3
 | `whole_history` | After any number of transactions by anybody, the accounts show a state that the rules can reach. |
 | `choices_on_chain`, `held_on_chain`, `stays_on_chain`, `refundable_on_chain`, `patient_on_chain`, `once_on_chain`, `floor_on_chain` | The promises above, for the bytes and lamports on the chain. |
 | `launch_accepted`, `buy_accepted`, `sell_accepted`, `graduate_accepted` | The program accepts every honest launch with any allowed choice, every honest buy and sale, and a graduation at the right moment by anybody. |
+| `held_accepted`, `release_accepted` | It accepts every honest purchase of coins that wait, and gives out every waiting coin that the dates have set free. |
+| `claimCreator_accepted`, `claimPad_accepted` | It never refuses the fees that wait, whoever asks. A patient creator is paid as soon as the day is over. |
+
+### What "honest" means in the last two rows
+
+These are all the conditions. A wallet can check each of them before it sends the transaction. One concrete chain on which all of them hold is in [`AcceptMoreExample.lean`](lean/Promises/Whole/AcceptMoreExample.lean) for each instruction.
+
+For all of them:
+
+- The coin was launched here, so its account shows a state of the rules. `whole_history` proves that this stays true.
+- The accounts are the ones that `client/promises.mjs` lists, all different, and the instruction data is what it builds.
+- Accounts that exist hold some lamports, and none holds more than 10 MiB of data.
+
+| Instruction | Also |
+| --- | --- |
+| The creator buys coins that wait | The creator signs. The clock shows a date before the first one of the coin, and no waiting coin has come out yet. `nothing_before_cliff` proves that none can have. The payment is worth at least a millionth of a coin, and the curve keeps as many coins as its stage asks for. The creator asks for no more coins than the price gives. The SOL comes from a plain wallet that has it. The coin's account is not a program. Its lamports, the payment and 100 SOL fit in 64 bits together. |
+| Waiting coins come out | The creator signs. The clock shows a date. The amount is more than zero, and with what came out before it is at most what the dates allow now. The coin, the vault and the vault's authority are as the launch checked them. The vault and the receiving account are usable accounts of the coin: they exist, aren't frozen and aren't programs. |
+| The creator's fees | The address is the one that launched the coin. Its balance and the fees fit in 64 bits together. For a patient creator: the coin has its pool, the price has been high enough since a noted moment, and a day has passed since then. Nobody has to sign. |
+| The platform's fees | The address is the platform's. Its balance and the fees fit in 64 bits together. Nobody has to sign. |
 
 There is no `sorry`. The theorems depend only on `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -137,7 +156,6 @@ The payout after a good day ran only in our tests.
 
 - **That nobody loses money.** After a graduation prices move. If everybody sells right after a goal is reached, they get half of the SOL together. On a coin that left its curve it is about 79 %.
 - **That the creator owns no other coins.** The dates cover only what was bought through that instruction. A creator can always buy from another wallet.
-- **That an honest purchase or release of waiting coins, or an honest fee payout, is always accepted.** This is tested.
 - **That nobody can profit from the graduation.** Tested, as in 010.
 - **That somebody sends the graduation.** Anybody can, also in the same transaction as the last buy.
 - **The upgrade key.** Whoever can replace the program can replace its rules. On the test network we still hold that key.
@@ -147,6 +165,7 @@ The payout after a good day ran only in our tests.
 - Solana's runtime does what it says, and the token and system programs behave like lean-svm's models of them.
 - The network's clock. The dates and the day of a patient creator are measured with it. A clock that jumps ahead by a day counts as a day.
 - The transaction fits the network's limits and lists each account once. Accounts that it may write hold some lamports.
+- The network's rule on deposits is not in the model. It refuses a transaction that leaves an account with some SOL but less than the deposit for its size. So a small payout to an empty wallet can still be refused.
 - Two accounts of a coin never hold more than its supply together, and the coin is never marked as wrapped SOL. The token program keeps both true.
 - Without this program, others can only send SOL to the coin's account or coins to its vault.
 - The step from the Lean source to the compiled file. `build --certify` accepts this program, except that its separate read-bounds check finds no certificate.

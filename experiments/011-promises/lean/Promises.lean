@@ -13,3 +13,7 @@ import Promises.Whole.AcceptBuy
 import Promises.Whole.AcceptBuyExample
 import Promises.Whole.AcceptGraduate
 import Promises.Whole.AcceptGraduateExample
+import Promises.Whole.AcceptClaim
+import Promises.Whole.AcceptRelease
+import Promises.Whole.AcceptHeld
+import Promises.Whole.AcceptMoreExample
