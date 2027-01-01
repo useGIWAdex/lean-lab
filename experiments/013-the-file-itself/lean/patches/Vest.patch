@@ -1,0 +1,42 @@
+--- a/Vest/Program.lean
++++ b/Vest/Program.lean
+@@ -41,18 +41,18 @@
+                    w2 == TOKEN_PROG_W2 && w3 == TOKEN_PROG_W3) Err.illegalOwner
+ 
+ /-- The vesting account is ours and in use. -/
+-@[noinline] def requireVest (vest : AccountView) (progId : Ptr) : SolanaM Unit := do
++@[inline] def requireVest (vest : AccountView) (progId : Ptr) : SolanaM Unit := do
+   AccountView.requireNonDup vest
+   SolanaM.require (← pubkeyEq (AccountView.ownerPtr vest) progId) Err.illegalOwner
+   SolanaM.require ((← AccountView.dataLen vest) == vestSize) Err.invalidAccountData
+   SolanaM.require ((← AccountView.readDataU8 vest 0) == 1) Err.uninitializedAccount
+ 
+ /-- `acc` is the account whose address the vesting account keeps at `off`. -/
+-@[noinline] def requireKept (vest acc : AccountView) (off : UInt64) : SolanaM Unit := do
++@[inline] def requireKept (vest acc : AccountView) (off : UInt64) : SolanaM Unit := do
+   AccountView.requireNonDup acc
+   SolanaM.require (← pubkeyEq (AccountView.dataPtr vest + off) (AccountView.keyPtr acc)) Err.invalidAccountData
+ 
+-@[noinline] def create (vest : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def create (vest : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 18) Err.invalidInstructionData
+   AccountView.requireNonDup vest
+   SolanaM.require (← pubkeyEq (AccountView.ownerPtr vest) progId) Err.illegalOwner
+@@ -106,7 +106,7 @@
+   AccountView.writeDataU64 vest oTaken 0
+ 
+ /-- The network's clock. -/
+-@[noinline] def readNow : SolanaM UInt64 := do
++@[inline] def readNow : SolanaM UInt64 := do
+   let buf ← stackAlloc 40
+   let rc ← sysGetClock buf
+   SolanaM.require (rc == 0) Err.invalidArgument
+@@ -126,7 +126,7 @@
+   SolanaM.require (taken' <= free) Err.insufficientFunds
+   return taken'
+ 
+-@[noinline] def withdraw (vest : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def withdraw (vest : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 9) Err.invalidInstructionData
+   requireVest vest progId
+   SolanaM.require (← AccountView.isWritable vest) Err.invalidAccountData

@@ -1,0 +1,43 @@
+name = "files"
+version = "0.1.0"
+defaultTargets = ["Seen", "FileRuns", "Lock", "Vest", "Pool", "Launch", "Graduate"]
+
+[[require]]
+name = "lean-svm"
+git = "https://github.com/aeyakovenko/lean-svm.git"
+rev = "48006e397a0db767f2797611b620fcc90fd045f4"
+
+[[lean_lib]]
+name = "Seen"
+
+[[lean_lib]]
+name = "FileRuns"
+
+[[lean_lib]]
+name = "Lock"
+globs = ["Lock", "Lock.+"]
+
+[[lean_lib]]
+name = "Vest"
+globs = ["Vest", "Vest.+"]
+
+[[lean_lib]]
+name = "Pool"
+globs = ["Pool", "Pool.+"]
+
+[[lean_lib]]
+name = "Launch"
+globs = ["Launch", "Launch.+"]
+
+[[lean_lib]]
+name = "Graduate"
+globs = ["Graduate", "Graduate.+"]
+
+[[lean_lib]]
+name = "Vault"
+globs = ["Vault", "Vault.+"]
+
+[[lean_lib]]
+name = "Promises"
+globs = ["Promises", "Promises.+"]
+
