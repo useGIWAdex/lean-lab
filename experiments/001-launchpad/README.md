@@ -32,6 +32,8 @@ Not audited. Test network only. You can try it at [giwadex.com/lean](https://giw
 | Theorem | What it says |
 | --- | --- |
 | `launch_whole` | After an accepted launch the curve is in the starting state, the vault holds all coins, and nobody can make or freeze any. The creator signed it. |
+| `launch_accepted` | The program accepts every honest launch, and the curve starts in the rules' starting state. |
+| `buy_accepted` | The program accepts every honest buy. The buyer pays exactly what they sent and gets exactly the coins of the rules. |
 | `sell_accepted` | The program accepts every honest sale and pays what the rules say. |
 | `buy_whole`, `sell_whole` | An accepted trade is exactly the trade of the rules. The trader pays and gets exactly those amounts, and no other account changes. |
 | `claimCreator_whole`, `claimPad_whole` | A fee payout is exactly the payout of the rules. |
@@ -39,12 +41,22 @@ Not audited. Test network only. You can try it at [giwadex.com/lean](https://giw
 | `whole` | Any accepted transaction about a curve is one step of the rules. |
 | `whole_history` | After a launch and any number of such transactions, with other people's activity in between, the curve's account still holds all the SOL it owes to holders and every unpaid fee. |
 
-[`Accept.lean`](lean/Launch/Whole/Accept.lean) is the other direction. The theorems above say what an accepted transaction does. `sell_accepted` says that an honest sale is accepted: the seller signed, has the coins, asks for no more than the rules pay, and sends the right accounts. `HonestSale` lists every condition, and [`AcceptExample.lean`](lean/Launch/Whole/AcceptExample.lean) shows a chain on which all of them hold.
+The three `…_accepted` theorems are the other direction. The rest of the table says what an accepted transaction does. These say that an honest one is accepted. Each has a list of every condition and an example, a concrete chain on which all of them hold:
 
-Writing it down showed us two things that the tests had not:
+| | Conditions | Example |
+| --- | --- | --- |
+| Launch | `HonestLaunch` in [`AcceptLaunch.lean`](lean/Launch/Whole/AcceptLaunch.lean) | [`AcceptLaunchExample.lean`](lean/Launch/Whole/AcceptLaunchExample.lean) |
+| Buy | `HonestBuy` in [`AcceptBuy.lean`](lean/Launch/Whole/AcceptBuy.lean) | [`AcceptBuyExample.lean`](lean/Launch/Whole/AcceptBuyExample.lean): the first buy of a new coin, for 1 SOL |
+| Sale | `HonestSale` in [`Accept.lean`](lean/Launch/Whole/Accept.lean) | [`AcceptExample.lean`](lean/Launch/Whole/AcceptExample.lean) |
+
+A buy pays SOL into an account that holds data. lean-svm proves that the system program accepts a payment into an account without data. [`PayIn.lean`](lean/Launch/Whole/PayIn.lean) adapts that proof, under lean-svm's Apache License 2.0.
+
+Writing the conditions down showed us things that the tests had not:
 
 - **A very small sale can pay nothing.** In the example, selling less than about 0.0335 of a coin pays 0 lamports after rounding. The seller's price limit prevents it when it is above 0.
 - **A seller who is also written as the delegate of their own account** is left out. The token program then counts the delegate's allowance and not the balance.
+- **A buy is never filled in part.** On a new coin the rules accept a buy of 415.110004150 SOL and refuse one lamport more, because fewer coins are left than it asks for.
+- **The program doesn't open the buyer's coin account.** A buyer who has none yet must create it first, for example in the same transaction.
 
 There is no `sorry`. The theorems depend only on `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -87,7 +99,8 @@ The compiler refused to build five of them: without the check on the number of a
 
 ## Not proved
 
-- **That every honest launch, buy and fee payout is accepted.** This is proved for sales. The others are tested.
+- **That every honest fee payout is accepted.** This is proved for launches, buys and sales. Payouts are tested.
+- **The steps before a launch.** Creating the curve account, the coin and the vault, making the coins and giving up the right to make more happen in other programs. `launch_accepted` starts after them.
 - **That `launch` leaves the vault with the program's own address.** The program checks it, but `launch_whole` doesn't restate it.
 - **Selling is not guaranteed by a wallet or a network.** The theorem is about the curve. It does not cover a seller's price limit, a wallet without SOL for the network fee, or a cluster that is down.
 - **The upgrade key.** On the test network we can still replace the program. The promises would need that key to be gone.

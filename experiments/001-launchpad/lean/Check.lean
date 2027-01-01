@@ -20,6 +20,11 @@ open Launch
 #print axioms Whole.whole
 #print axioms Whole.whole_history
 #print axioms Whole.sell_accepted
+#print axioms Whole.launch_accepted
+#print axioms Whole.LaunchExample.accepted
+#print axioms Whole.buy_accepted
+#print axioms Whole.BuyExample.accepted
+#print axioms Whole.BuyExample.most
 #print axioms Whole.saleData_ok
 #print axioms Whole.Example.accepted
 #print axioms Whole.Example.dust

@@ -23,7 +23,7 @@ The sign on the coins, `⊢`, is Lean's own: it stands before the thing that has
 | [004](experiments/004-vesting) | Can a program prove that coins come free only as time passes? | Yes, for this program. Proved for every instruction, signer and history. |
 | [003](experiments/003-graduation) | Does "holders can always sell" survive a move to an outside pool? | Done for the rules. They can still sell, but together they get 79 % of the SOL and not all of it. |
 | [002](experiments/002-lock) | Can a lock prove that nobody, its author included, can open it early? | Yes, for this program. Proved for every instruction, signer and history. |
-| [001](experiments/001-launchpad) | Can a token launchpad prove that holders can always sell? | Yes, for this program. Every transaction it accepts is proved to be one step of the rules, and it accepts every honest sale. |
+| [001](experiments/001-launchpad) | Can a token launchpad prove that holders can always sell? | Yes, for this program. Every transaction it accepts is proved to be one step of the rules, and it accepts every honest launch, buy and sale. |
 | [000](https://github.com/useGIWAdex/lean-vs-rust) | Is a program written in Lean slower than one written in Rust? | Done. About 1 % more compute units in one small program. |
 
 What we want to find out next is in [QUESTIONS.md](QUESTIONS.md). What an outside reviewer needs is in [AUDIT.md](AUDIT.md).

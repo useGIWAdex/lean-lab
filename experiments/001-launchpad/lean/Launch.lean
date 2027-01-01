@@ -4,3 +4,8 @@ import Launch.Matches
 import Launch.Whole
 import Launch.Whole.Accept
 import Launch.Whole.AcceptExample
+import Launch.Whole.PayIn
+import Launch.Whole.AcceptLaunch
+import Launch.Whole.AcceptLaunchExample
+import Launch.Whole.AcceptBuy
+import Launch.Whole.AcceptBuyExample
