@@ -85,7 +85,7 @@ The sale of every coin paid 0.176641109 SOL. After that the pool still held 0.04
 
 ## Not proved
 
-- **The move itself.** 001 has no instruction that sends a curve's SOL and coins to a pool. Whoever opens a pool puts them there, and can open one with any amounts.
+- **The move itself.** 001 has no instruction that sends a curve's SOL and coins to a pool. Whoever opens a pool puts them there, and can open one with any amounts. In [010](../010-graduation-in-place) the curve turns into the pool in place, and that step is proved.
 - **That every honest opening, buy and fee payout is accepted.** This is proved for sales. The others are tested.
 - **That the vault's authority is the program's own address.** The program checks it, but `open_whole` doesn't restate it.
 - **Any comparison with the curve after the first trade.** From then on the pool has its own price.
