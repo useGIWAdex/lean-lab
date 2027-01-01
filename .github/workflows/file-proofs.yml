@@ -1,0 +1,90 @@
+# Experiment 013: the Lean kernel checks that six program files do what their source says.
+# This is apart from proofs.yml: it uses a newer lean-svm, and it runs only when one of these files changes.
+name: file proofs
+
+on:
+  push:
+    branches: [build-013]
+    paths: ["experiments/013-the-file-itself/**", ".github/workflows/file-proofs.yml"]
+  pull_request:
+    paths: ["experiments/013-the-file-itself/**", ".github/workflows/file-proofs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: file-proofs-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: experiments/013-the-file-itself/lean
+
+jobs:
+  refused:
+    name: the seven published files
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lean
+        working-directory: .
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Restore lean-svm
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: experiments/013-the-file-itself/lean/.packages
+          key: file-proofs-${{ hashFiles('experiments/013-the-file-itself/lean/lakefile.toml', 'experiments/013-the-file-itself/lean/lean-toolchain') }}
+
+      - name: Put the programs together
+        run: ./prepare.sh
+
+      - name: What the check says about them
+        run: ./refused.sh
+
+      - name: Build what the proofs need
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: cd changed && lake build FileRuns Lock.Calls Lock.File
+
+      - name: Keep lean-svm for the next run
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: experiments/013-the-file-itself/lean/.packages
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  prove:
+    name: the file of ${{ matrix.program }}
+    needs: refused
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        program: [Lock, Vest, Pool, Launch, Graduate, Promises]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lean
+        working-directory: .
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Restore lean-svm
+        uses: actions/cache/restore@v4
+        with:
+          path: experiments/013-the-file-itself/lean/.packages
+          key: file-proofs-${{ hashFiles('experiments/013-the-file-itself/lean/lakefile.toml', 'experiments/013-the-file-itself/lean/lean-toolchain') }}
+
+      - name: Put the programs together
+        run: ./prepare.sh
+
+      - name: Prove the file, and the promises for it
+        run: ./prove.sh ${{ matrix.program }}

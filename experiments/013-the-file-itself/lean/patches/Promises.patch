@@ -24,15 +24,40 @@
    SolanaM.require (ixLen == 36) Err.invalidInstructionData
    let curve ← AccountView.nextCursor creator
    let mint  ← AccountView.nextCursor curve
-@@ -270,6 +271,7 @@
- /-- The last step of every trade and of the graduation. Only for a patient coin: note the highest price before the pool,
- and from then on since when the pool has been at or above it. `opening` = the coin is becoming a pool right now. -/
- @[noinline] def watch (curve : AccountView) (opening : Bool) : SolanaM Unit := do
+@@ -267,13 +268,8 @@
+   let now ← loadU64 buf 32
+   return if rc == 0 && now <= maxDate then now else 0
+ 
+-/-- The last step of every trade and of the graduation. Only for a patient coin: note the highest price before the pool,
+-and from then on since when the pool has been at or above it. `opening` = the coin is becoming a pool right now. -/
+-@[noinline] def watch (curve : AccountView) (opening : Bool) : SolanaM Unit := do
+-  let patient ← AccountView.readDataU64 curve oPatient
+-  if patient == 0 then
+-    return ()
+-  else
++/-- The note of `watch`, for a patient coin. -/
++@[noinline] def note (curve : AccountView) (opening : Bool) : SolanaM Unit := do
+   let stage ← AccountView.readDataU8 curve oStage
+   let vSol ← AccountView.readDataU64 curve oVSol
+   let vTok ← AccountView.readDataU64 curve oVTok
+@@ -287,6 +283,16 @@
+   AccountView.writeDataU64 curve oTopTok (if before && high then vTok else topTok)
+   AccountView.writeDataU64 curve oSince (if stage == 0 && high then (if since == 0 then now else since) else 0)
+ 
++/-- The last step of every trade and of the graduation. Only for a patient coin: note the highest price before the pool,
++and from then on since when the pool has been at or above it. `opening` = the coin is becoming a pool right now. -/
++@[inline] def watch (curve : AccountView) (opening : Bool) : SolanaM Unit := do
 +  SolanaM.require ((← AccountView.dataLen curve) == curveSize) Err.invalidAccountData
-   let patient ← AccountView.readDataU64 curve oPatient
-   if patient == 0 then
-     return ()
-@@ -298,8 +300,9 @@
++  let patient ← AccountView.readDataU64 curve oPatient
++  if patient == 0 then
++    return ()
++  else
++  note curve opening
++
+ /-- Write the curve after a trade. -/
+ @[inline] def keep (curve : AccountView) (q : Quote) : SolanaM Unit := do
+   let cf ← AccountView.readDataU64 curve oCreatorFees
+@@ -298,8 +304,9 @@
    AccountView.writeDataU64 curve oCreatorFees cf'
    AccountView.writeDataU64 curve oPadFees pf'
  
@@ -43,7 +68,7 @@
    let curve   ← AccountView.nextCursor buyer
    let auth    ← AccountView.nextCursor curve
    let mint    ← AccountView.nextCursor auth
-@@ -338,8 +341,9 @@
+@@ -338,8 +345,9 @@
    AccountView.setLamports curve a
    AccountView.setLamports to b
  
@@ -54,7 +79,16 @@
    let curve   ← AccountView.nextCursor seller
    let mint    ← AccountView.nextCursor curve
    let vault   ← AccountView.nextCursor mint
-@@ -409,6 +413,7 @@
+@@ -399,7 +407,7 @@
+   AccountView.writeDataU64 curve oVTok (vTok - gapCoins)
+ 
+ /-- The network's clock, asked from the network itself: no account that somebody could replace. -/
+-@[noinline] def readNow : SolanaM UInt64 := do
++@[inline] def readNow : SolanaM UInt64 := do
+   let buf ← stackAlloc 40
+   let rc ← sysGetClock buf
+   SolanaM.require (rc == 0) Err.invalidArgument
+@@ -409,6 +417,7 @@
  
  /-- The creator of a patient coin is paid only now: in the pool, and after a day at or above the price before it. -/
  @[noinline] def requireDay (curve : AccountView) : SolanaM Unit := do
@@ -62,7 +96,7 @@
    let patient ← AccountView.readDataU64 curve oPatient
    if patient == 0 then
      return ()
-@@ -422,7 +427,7 @@
+@@ -422,7 +431,7 @@
    SolanaM.require (now - since >= day) Err.invalidArgument
  
  /-- The creator buys at the price and the fee of everybody else, before the cliff, and leaves the coins in the vault. -/
@@ -71,7 +105,7 @@
    SolanaM.require (ixLen == 17) Err.invalidInstructionData
    let curve   ← AccountView.nextCursor creator
    let sysProg ← AccountView.nextCursor curve
-@@ -460,7 +465,7 @@
+@@ -460,7 +469,7 @@
    SolanaM.require (taken' <= free) Err.insufficientFunds
    return taken'
  
@@ -92,10 +126,12 @@
    svm_symexec run 1
    rw [assoc] at run
    split at run
-@@ -192,6 +195,9 @@
+@@ -191,7 +194,10 @@
+   have e200 : (200 : UInt64).toNat = 200 := rfl
    have e208 : (208 : UInt64).toNat = 208 := rfl
    have e8 : (8 : UInt64).toNat = 8 := rfl
-   unfold watch at run
+-  unfold watch at run
++  unfold watch note at run
 +  obtain ⟨_, _, read, run⟩ := (bind_ok_iff ..).mp run
 +  cases read
 +  obtain ⟨_, run⟩ := SymExec.step_require run
