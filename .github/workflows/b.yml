@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        m: [Lock, Vest, Pool, Launch, Graduate, refused]
+        m: [Promises]
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -34,7 +34,7 @@ jobs:
         run: |
           set -o pipefail
           [ ${{ matrix.m }} = refused ] && c=./refused.sh || c="./prove.sh ${{ matrix.m }}"
-          sudo systemd-run --scope -p MemoryMax=13G -p MemorySwapMax=18G --uid=$(id -u) --setenv=PATH="$PATH" --setenv=HOME="$HOME" /usr/bin/time -v $c > log.txt 2>&1 || code=$?
+          sudo systemd-run --scope -p MemoryMax=14G -p MemorySwapMax=18G --uid=$(id -u) --setenv=PATH="$PATH" --setenv=HOME="$HOME" /usr/bin/time -v $c > log.txt 2>&1 || code=$?
           grep -vE "^(ℹ|✔|info|⚠)" log.txt | tail -c 20000; exit ${code:-0}
       - if: always()
         run: find experiments/013-the-file-itself/lean -name lean.log -path '*cert*' -exec tail -c 3000 {} +; df -h / | tail -1

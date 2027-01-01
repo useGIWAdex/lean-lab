@@ -1,0 +1,104 @@
+--- a/Promises/Program.lean
++++ b/Promises/Program.lean
+@@ -153,7 +153,7 @@
+                    w2 == TOKEN_PROG_W2 && w3 == TOKEN_PROG_W3) Err.illegalOwner
+ 
+ /-- The curve account is ours, in use and writable. -/
+-@[noinline] def requireCurve (curve : AccountView) (progId : Ptr) : SolanaM Unit := do
++@[inline] def requireCurve (curve : AccountView) (progId : Ptr) : SolanaM Unit := do
+   AccountView.requireNonDup curve
+   SolanaM.require (← AccountView.isWritable curve) Err.invalidAccountData
+   SolanaM.require (← pubkeyEq (AccountView.ownerPtr curve) progId) Err.illegalOwner
+@@ -161,11 +161,12 @@
+   SolanaM.require ((← AccountView.readDataU8 curve 0) == 1) Err.uninitializedAccount
+ 
+ /-- `acc` is the account whose address the curve keeps at `off`. -/
+-@[noinline] def requireKept (curve acc : AccountView) (off : UInt64) : SolanaM Unit := do
++@[inline] def requireKept (curve acc : AccountView) (off : UInt64) : SolanaM Unit := do
+   AccountView.requireNonDup acc
+   SolanaM.require (← pubkeyEq (AccountView.dataPtr curve + off) (AccountView.keyPtr acc)) Err.invalidAccountData
+ 
+-@[noinline] def launch (creator : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def launch (creator : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++  SolanaM.require (ixLen >= 36) Err.invalidInstructionData
+   SolanaM.require (ixLen == 36) Err.invalidInstructionData
+   let curve ← AccountView.nextCursor creator
+   let mint  ← AccountView.nextCursor curve
+@@ -270,6 +271,7 @@
+ /-- The last step of every trade and of the graduation. Only for a patient coin: note the highest price before the pool,
+ and from then on since when the pool has been at or above it. `opening` = the coin is becoming a pool right now. -/
+ @[noinline] def watch (curve : AccountView) (opening : Bool) : SolanaM Unit := do
++  SolanaM.require ((← AccountView.dataLen curve) == curveSize) Err.invalidAccountData
+   let patient ← AccountView.readDataU64 curve oPatient
+   if patient == 0 then
+     return ()
+@@ -298,8 +300,9 @@
+   AccountView.writeDataU64 curve oCreatorFees cf'
+   AccountView.writeDataU64 curve oPadFees pf'
+ 
+-@[noinline] def buy (buyer : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def buy (buyer : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 17) Err.invalidInstructionData
++  AccountView.requireNonDup buyer
+   let curve   ← AccountView.nextCursor buyer
+   let auth    ← AccountView.nextCursor curve
+   let mint    ← AccountView.nextCursor auth
+@@ -338,8 +341,9 @@
+   AccountView.setLamports curve a
+   AccountView.setLamports to b
+ 
+-@[noinline] def sell (seller : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def sell (seller : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 17) Err.invalidInstructionData
++  AccountView.requireNonDup seller
+   let curve   ← AccountView.nextCursor seller
+   let mint    ← AccountView.nextCursor curve
+   let vault   ← AccountView.nextCursor mint
+@@ -409,6 +413,7 @@
+ 
+ /-- The creator of a patient coin is paid only now: in the pool, and after a day at or above the price before it. -/
+ @[noinline] def requireDay (curve : AccountView) : SolanaM Unit := do
++  SolanaM.require ((← AccountView.dataLen curve) == curveSize) Err.invalidAccountData
+   let patient ← AccountView.readDataU64 curve oPatient
+   if patient == 0 then
+     return ()
+@@ -422,7 +427,7 @@
+   SolanaM.require (now - since >= day) Err.invalidArgument
+ 
+ /-- The creator buys at the price and the fee of everybody else, before the cliff, and leaves the coins in the vault. -/
+-@[noinline] def buyHeld (creator : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def buyHeld (creator : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 17) Err.invalidInstructionData
+   let curve   ← AccountView.nextCursor creator
+   let sysProg ← AccountView.nextCursor curve
+@@ -460,7 +465,7 @@
+   SolanaM.require (taken' <= free) Err.insufficientFunds
+   return taken'
+ 
+-@[noinline] def release (creator : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
++@[inline] def release (creator : AccountView) (progId ixPtr : Ptr) (ixLen : UInt64) : SolanaM Unit := do
+   SolanaM.require (ixLen == 9) Err.invalidInstructionData
+   let curve   ← AccountView.nextCursor creator
+   let auth    ← AccountView.nextCursor curve
+--- a/Promises/Whole/Watch.lean
++++ b/Promises/Whole/Watch.lean
+@@ -129,6 +129,9 @@
+       m.Pays pool (seen s.unixTimestamp) := by
+   have assoc : ∀ o : UInt64, a + (ABI.accDataOffset + o) = AccountView.dataPtr a + o := fun o => (UInt64.add_assoc ..).symm
+   unfold requireDay at run
++  obtain ⟨_, _, read, run⟩ := (bind_ok_iff ..).mp run
++  cases read
++  obtain ⟨_, run⟩ := SymExec.step_require run
+   svm_symexec run 1
+   rw [assoc] at run
+   split at run
+@@ -192,6 +195,9 @@
+   have e208 : (208 : UInt64).toNat = 208 := rfl
+   have e8 : (8 : UInt64).toNat = 8 := rfl
+   unfold watch at run
++  obtain ⟨_, _, read, run⟩ := (bind_ok_iff ..).mp run
++  cases read
++  obtain ⟨_, run⟩ := SymExec.step_require run
+   svm_symexec run
+   rw [assoc] at run
+   split at run
