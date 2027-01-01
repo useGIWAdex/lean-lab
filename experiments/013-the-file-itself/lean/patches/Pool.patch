@@ -54,3 +54,13 @@
    SolanaM.require (← AccountView.isWritable to) Err.invalidAccountData
    let fees ← loadU64 (AccountView.dataPtr pool) off
    payOut pool to fees
+--- a/Pool/Whole/Accept.lean
++++ b/Pool/Whole/Accept.lean
+@@ -308,6 +308,7 @@
+   refine andThen (require_succeeds _ _ _ rfl) ?_
+   unfold sell
+   refine andThen (require_succeeds _ _ _ (by rw [len17]; decide)) ?_
++  refine andThen ((AccountView.requireNonDup_ok_iff ..).mpr ⟨f0.marker, rfl⟩) ?_
+   refine andThen (next 0 (by decide)) ?_
+   refine andThen (next 1 (by decide)) ?_
+   refine andThen (next 2 (by decide)) ?_

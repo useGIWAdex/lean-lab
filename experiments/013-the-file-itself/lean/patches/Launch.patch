@@ -54,3 +54,23 @@
    SolanaM.require (← AccountView.isWritable to) Err.invalidAccountData
    let fees ← loadU64 (AccountView.dataPtr curve) off
    payOut curve to fees
+--- a/Launch/Whole/AcceptBuy.lean
++++ b/Launch/Whole/AcceptBuy.lean
+@@ -441,6 +441,7 @@
+   refine andThen (require_succeeds _ _ _ rfl) ?_
+   unfold buy
+   refine andThen (require_succeeds _ _ _ (by rw [len17]; decide)) ?_
++  refine andThen ((AccountView.requireNonDup_ok_iff ..).mpr ⟨f0.marker, rfl⟩) ?_
+   refine andThen (next 0 (by decide)) ?_
+   refine andThen (next 1 (by decide)) ?_
+   refine andThen (next 2 (by decide)) ?_
+--- a/Launch/Whole/Accept.lean
++++ b/Launch/Whole/Accept.lean
+@@ -309,6 +309,7 @@
+   refine andThen (require_succeeds _ _ _ rfl) ?_
+   unfold sell
+   refine andThen (require_succeeds _ _ _ (by rw [len17]; decide)) ?_
++  refine andThen ((AccountView.requireNonDup_ok_iff ..).mpr ⟨f0.marker, rfl⟩) ?_
+   refine andThen (next 0 (by decide)) ?_
+   refine andThen (next 1 (by decide)) ?_
+   refine andThen (next 2 (by decide)) ?_

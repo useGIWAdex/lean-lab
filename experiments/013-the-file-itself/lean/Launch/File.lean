@@ -3,7 +3,7 @@ import Launch.Whole
 import FileRuns
 set_option autoImplicit false
 namespace Launch.File
-open LeanSVM LeanSVM.Svm LeanSVM.Verify Launch.Program Launch.Whole
+open LeanSVM LeanSVM.Svm LeanSVM.Verify Launch.Program Launch.Rules Launch.Whole
 
 /-- `Accepted`, with the machine on the bytes of `so` in the place of the Lean program. -/
 structure ByFile (so : ByteArray) (c c' : Chain) (progId k : Pubkey) (metas : List TxAccMeta) (signers : List Pubkey) (ix : ByteArray) : Prop where

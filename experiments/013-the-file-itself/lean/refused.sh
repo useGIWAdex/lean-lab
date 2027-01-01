@@ -12,6 +12,6 @@ for x in 001-launchpad:launch:Launch 002-lock:lock:Lock 004-vesting:vest:Vest 00
   lake exe lean-svm build $m.Program $m.Program.entrypoint -o /tmp/$file.so --certify > /dev/null &&
     cmp /tmp/$file.so "$so" && echo "the compiler of this version makes the same file"
   s=$SECONDS
-  lake exe lean-svm certify $m.Program $m.Program.entrypoint --so "$so" --kernel-proof --jobs 1 2>&1 | tail -4
+  lake exe lean-svm certify $m.Program $m.Program.entrypoint --so "$so" --kernel-proof --jobs 1 2>&1 | grep -E "^kernel-proof|PASS"
   echo "exit ${PIPESTATUS[0]}, $((SECONDS - s)) s"
 done

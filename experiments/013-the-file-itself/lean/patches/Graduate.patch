@@ -63,3 +63,23 @@
    SolanaM.require ((← AccountView.readDataU8 curve oStage) == 1) Err.invalidAccountData
    let vSol ← AccountView.readDataU64 curve oVSol
    let vTok ← AccountView.readDataU64 curve oVTok
+--- a/Graduate/Whole/AcceptBuy.lean
++++ b/Graduate/Whole/AcceptBuy.lean
+@@ -444,6 +444,7 @@
+   refine andThen (require_succeeds _ _ _ rfl) ?_
+   unfold buy
+   refine andThen (require_succeeds _ _ _ (by rw [len17]; decide)) ?_
++  refine andThen ((AccountView.requireNonDup_ok_iff ..).mpr ⟨f0.marker, rfl⟩) ?_
+   refine andThen (next 0 (by decide)) ?_
+   refine andThen (next 1 (by decide)) ?_
+   refine andThen (next 2 (by decide)) ?_
+--- a/Graduate/Whole/Accept.lean
++++ b/Graduate/Whole/Accept.lean
+@@ -317,6 +317,7 @@
+   refine andThen (require_succeeds _ _ _ rfl) ?_
+   unfold sell
+   refine andThen (require_succeeds _ _ _ (by rw [len17]; decide)) ?_
++  refine andThen ((AccountView.requireNonDup_ok_iff ..).mpr ⟨f0.marker, rfl⟩) ?_
+   refine andThen (next 0 (by decide)) ?_
+   refine andThen (next 1 (by decide)) ?_
+   refine andThen (next 2 (by decide)) ?_
