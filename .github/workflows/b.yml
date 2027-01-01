@@ -1,0 +1,37 @@
+name: build-013
+on:
+  push:
+    branches: [build-013]
+jobs:
+  lean-svm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 && sudo swapon /swap2
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: svm/.lake
+          key: svm-48006e3-1
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p svm && cd svm
+          printf 'name = "svm"\nversion = "0.1.0"\n[[require]]\nname = "lean-svm"\ngit = "https://github.com/aeyakovenko/lean-svm.git"\nrev = "48006e3"\n' > lakefile.toml
+          cp ../experiments/001-launchpad/lean/lean-toolchain .
+          ls -la ..; sed -i "s/rev = .*/rev = \"$(git ls-remote https://github.com/aeyakovenko/lean-svm.git | grep ^48006e3 | head -1 | cut -f1)\"/" lakefile.toml; cat lakefile.toml
+          lake update 2>&1 | tail -5; cp .lake/packages/lean-svm/lean-toolchain .
+          lake build lean-svm/lean-svm 2>&1 | grep -v "^info\|^ℹ\|^✔\|^ Class\|^ Quot" | tail -40
+          ls -la .lake/packages/lean-svm/.lake/build/bin; df -h / | tail -1
+      - name: native library
+        if: steps.cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: cd svm && lake -q query LeanSVM:shared
+      - run: cp svm/.lake/packages/lean-svm/.lake/build/bin/lean-svm . && strip lean-svm && xz -T0 -3 lean-svm
+      - uses: actions/upload-artifact@v4
+        with: {name: cli, path: lean-svm.xz, retention-days: 3, compression-level: 0}
