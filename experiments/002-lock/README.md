@@ -33,6 +33,26 @@ There is no `sorry`, and the theorems rest only on `propext`, `Classical.choice`
 
 60 checks, 0 wrong. The program is 7,328 bytes. Creating a lock takes 2,565 compute units for the whole transaction, and a withdrawal 1,993.
 
+## Broken on purpose
+
+Who would notice if we made a mistake? We changed the program in 56 ways, one at a time. Most changes take out one check, and five put in a real mistake, such as opening one second early. Then we ran the tests and the proofs again. One of the changed programs didn't compile, which leaves 55:
+
+| Who noticed | Changes |
+| --- | --- |
+| The proofs and the tests | 14 |
+| Only the proofs | 32 |
+| Only the tests | 3 |
+| Neither | 6 |
+
+All five real mistakes were noticed by both.
+
+"The proofs noticed" means that a proof no longer compiles. It doesn't always mean that the changed lock could be opened early.
+
+- **Only the tests:** the largest date allowed, in `create` and in `extend`, and the check that the vault belongs to this lock's address. The theorems are true without the first two. The third is in the list below.
+- **Neither:** four checks that an account isn't listed twice, one that the instruction has exactly 9 bytes, and one that making the vault's address worked. The theorems assume that no account is listed twice, and the tests didn't try it. We keep all six checks.
+
+So tests alone would have missed 38 of the 55 changes, and proofs alone 9.
+
 ## Not proved
 
 - **That the owner gets the coins on the date.** This is tested. A coin whose issuer can freeze accounts could still be frozen in the vault, and the program doesn't refuse such coins.
