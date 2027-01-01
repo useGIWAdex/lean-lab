@@ -2,7 +2,7 @@
 // call (accounts and data) into memory in Solana's own layout, and it reads the answer. This part is JavaScript, not 6502 code.
 (() => {
   "use strict";
-  const GROW = 10240, POOL = 0x16, POOLEND = 0x7f, PTINPUT = 0x600, STACK = 0x200, HEAP = 0xa00;
+  const GROW = 10240, POOL = 0x1e, POOLEND = 0x7f, PTINPUT = 0x700, REGION = 0xbe0;
   const le = (v, n) => { const b = new Uint8Array(n); v = BigInt.asUintN(8 * n, BigInt(v)); for (let i = 0; i < n; i++) { b[i] = Number(v & 255n); v >>= 8n; } return b; };
   const num = (b, at, n) => { let v = 0n; for (let i = n - 1; i >= 0; i--) v = (v << 8n) | BigInt(b[at + i]); return v; };
 
@@ -31,7 +31,8 @@
     }
     /** Writes the call into RAM. Only pages with something in them take space: the 10 KiB of zeros behind each account do not. */
     load(call) {
-      const m = this.mem; m.fill(0, 0, 0x8000); const inp = (this.input = input(call)), b = inp.bytes, pages = Math.ceil(b.length / 256); let free = POOL;
+      const m = this.mem; for (let i = 0; i < 0x8000; i++) m[i] = (i * 151 + 7) >> 3; // memory is never empty when the power comes on
+      const inp = (this.input = input(call)), b = inp.bytes, pages = Math.ceil(b.length / 256); let free = POOL;
       if (pages > 1024) throw new Error("the input is too large for the page table");
       m.fill(1, PTINPUT, PTINPUT + 1024);
       for (let p = 0; p < pages; p++) {
@@ -46,8 +47,8 @@
     reg(r) { let v = 0n; for (let k = 7; k >= 0; k--) v = (v << 8n) | BigInt(this.mem[0x80 + 16 * k + r]); return v; }
     /** What the program would read at an sBPF address, or null if nothing is there. */
     peek(a) {
-      const m = this.mem, reg = Number(a >> 32n), o = Number(a & 0xffffffffn), t = reg === 2 && o < 0x40000 ? STACK : reg === 3 && o < 0x8000 ? HEAP : reg === 4 && o < this.input.bytes.length ? PTINPUT : 0;
-      if (!t) return null; let p = m[t + (o >> 8)]; if (p === 2) p = m[0xbd4]; return p ? m[p * 256 + (o & 255)] : 0;
+      const m = this.mem, reg = Number(a >> 32n), o = Number(a & 0xffffffffn); if (reg < 2 || reg > 4 || o >= [0x40000, 0x8000, this.input.bytes.length][reg - 2]) return null;
+      const t = m[REGION + reg * 4 + (o >> 16)]; if (!t) return 0; let p = m[t * 256 + ((o >> 8) & 255)]; if (p === 2) p = m[0xbd4]; return p ? m[p * 256 + (o & 255)] : 0;
     }
     bytes(a, n) { const b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = this.peek(a + BigInt(i)); return b; }
     /** How it ended. */

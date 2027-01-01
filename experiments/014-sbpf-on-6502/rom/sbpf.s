@@ -3,11 +3,12 @@
 ; $0000-$00FF  working memory; the eleven 64-bit registers are in $80-$FF
 ; $0100-$01FF  the 6502's own stack
 ; $0200-$05FF  page table of the program's stack (64 frames of 4 KiB)         one byte for every 256 bytes that the program can see:
-; $0600-$09FF  page table of the input (at most 256 KiB)                        0 = nothing there yet, all zero   1 = outside
-; $0A00-$0AFF  page table of the heap (32 KiB)                                  2 = the input's last page         else the page in RAM
+; $0600-$06FF  page table of the heap (32 KiB)                                  0 = nothing there yet, all zero   1 = outside
+; $0700-$0AFF  page table of the input (at most 256 KiB)                        2 = the input's last page         else the page in RAM
 ; $0B00-$0BFF  return addresses, the clock, what the loader says
 ; $0C00-$15FF  SHA-256, numbers of 32 bytes, squares for the multiplications
-; $1600-$7EFF  105 pages, given out when they are needed
+; $1600-$1DFF  registers of the callers, for 64 calls
+; $1E00-$7EFF  97 pages, given out when they are needed
 ; $7F00-$7FFF  left free for the board's ports
 ; $8000-$D7FF  the sBPF program, as it is in the .so file
 ; $D800-$FFFF  this code
@@ -22,7 +23,7 @@ t0      = $0A
 size    = $0B
 i       = $0C
 depth   = $0D
-fp      = $0E           ; saved registers
+zp      = $0E           ; a page to fill with zeros
 nextpg  = $10           ; next free page
 inlim   = $11           ; used bytes of the input's last page
 lastpg  = $12           ; and where that page is
@@ -50,12 +51,12 @@ T       = $40           ; 64 bytes of scratch
 R       = $80           ; byte k of register r is at R + 16 k + r
 
 PTSTACK = $0200
-PTINPUT = $0600
-PTHEAP  = $0A00
+PTHEAP  = $0600
+PTINPUT = $0700
 RETLO   = $0B00
 RETHI   = $0B40
 CLOCK   = $0B80         ; 40 bytes, from the loader
-FPAGE   = $0BC0         ; 8 pages of saved registers
+REGION  = $0BE0         ; 20 bytes: for 64 KiB of sBPF addresses, where their page table is, or 0
 BUDGET  = $0BD0         ; 3 bytes, from the loader, like the next ones
 INLIM   = $0BD3
 LASTPG  = $0BD4
@@ -72,6 +73,7 @@ SQ1L    = $0E00
 SQ1H    = $1000
 SQ2L    = $1200
 SQ2H    = $1400
+SAVED   = $1600         ; 32 rows of 64 bytes
 POOLEND = $7F
 TEXT    = $8000
 TEXTLEN = $D7FE         ; 2 bytes: the program's length
@@ -98,25 +100,24 @@ reset:  ldx #$ff
         txs
         sei
         cld
-        inx
-        ldy #1
-@clear: stz $00,x
-        stz PTSTACK,x
-        stz PTSTACK+$100,x
-        stz PTSTACK+$200,x
-        stz PTSTACK+$300,x
-        stz PTHEAP,x
-        inx
-        bne @clear
-        ldx #$80
-        tya
-@heap:  sta PTHEAP,x
-        inx
-        bne @heap
-        ldx #7
-@frame: stz FPAGE,x
+        ldx #$7f
+@clear: stz R,x
         dex
-        bpl @frame
+        bpl @clear
+        stz pc
+        stz tp
+        stz zp
+        stz depth
+        stz ready
+        ldx #19
+@region: lda regions,x
+        sta REGION,x
+        dex
+        bpl @region
+        inx
+@table: stz PTSTACK,x   ; the tables of the other frames and of the heap are made when somebody asks
+        inx
+        bne @table
         ldx #2
 @meter: lda BUDGET,x    ; the counter starts at -budget - 1
         eor #$ff
@@ -245,6 +246,8 @@ nothing: lda pc+1       ; the zeros behind the program, or an instruction that d
         eor #$ff
 .endmacro
 
+ds:     DS              ; the same as a subroutine, for what is rare: it costs 12 cycles and saves 20 bytes
+        rts
 immx:   ldy #4          ; register 11 = the immediate value, 64 bits with sign; X = destination, Y = 11
         lda (pc),y
         sta R+11
@@ -353,7 +356,7 @@ and64:  BIN and, 8
         jmp next
 xor64i: jsr immx
         bra xor64
-xor64r: DS
+xor64r: jsr ds
 xor64:  BIN eor, 8
         jmp next
 mov64r: DS
@@ -381,7 +384,7 @@ mov64i: DST
 @zero:  jmp zero4
 mov32i: jsr immx
         bra mov32
-mov32r: DS
+mov32r: jsr ds
 mov32:  .repeat 4, k
         lda R+16*k,y
         sta R+16*k,x
@@ -389,29 +392,29 @@ mov32:  .repeat 4, k
         jmp zero4
 add32i: jsr immx
         bra add32
-add32r: DS
+add32r: jsr ds
 add32:  clc
         BIN adc, 4
         jmp sign4
 sub32i: jsr immx
         bra sub32
-sub32r: DS
+sub32r: jsr ds
 sub32:  sec
         BIN sbc, 4
         jmp sign4
 or32i:  jsr immx
         bra or32
-or32r:  DS
+or32r:  jsr ds
 or32:   BIN ora, 4
         jmp zero4
 and32i: jsr immx
         bra and32
-and32r: DS
+and32r: jsr ds
 and32:  BIN and, 4
         jmp zero4
 xor32i: jsr immx
         bra xor32
-xor32r: DS
+xor32r: jsr ds
 xor32:  BIN eor, 4
         jmp zero4
 neg64:  DST
@@ -491,7 +494,7 @@ be:     DST
 ; ---------------------------------------------------------------- shifts: first the bits in T, then the bytes on the way back
 lsh64i: jsr immx
         bra lsh64
-lsh64r: DS
+lsh64r: jsr ds
 lsh64:  lda R,y
         sta t0
         .repeat 8, k
@@ -524,12 +527,12 @@ back8:  .repeat 8, k
         jmp next
 rsh64i: jsr immx
         bra rsh64
-rsh64r: DS
+rsh64r: jsr ds
 rsh64:  lda #0
         bra right64
 ars64i: jsr immx
         bra ars64
-ars64r: DS
+ars64r: jsr ds
 ars64:  lda R+112,x
         SEXT
 right64: sta T+8
@@ -565,7 +568,7 @@ right64: sta T+8
         jmp back8
 lsh32i: jsr immx
         bra lsh32
-lsh32r: DS
+lsh32r: jsr ds
 lsh32:  lda R,y
         sta t0
         .repeat 4, k
@@ -598,12 +601,12 @@ back4:  .repeat 4, k
         jmp zero4
 rsh32i: jsr immx
         bra rsh32
-rsh32r: DS
+rsh32r: jsr ds
 rsh32:  lda #0
         bra right32
 ars32i: jsr immx
         bra ars32
-ars32r: DS
+ars32r: jsr ds
 ars32:  lda R+48,x
         SEXT
 right32: sta T+4
@@ -651,54 +654,60 @@ squares: lda ready
         sta p2l+1
         lda #>SQ2H
         sta p2h+1
-        stz u           ; u = q(x), v = (x + 1) / 2
+        stz u           ; u = q(x), v = half of x + 1
         stz u+1
         stz v
-        clc
         ldx #0
         ldy #255
-@low:   lda u           ; x = 0 .. 255
-        sta SQ2L,y      ; y = 255 - x
+        clc
+@low:   lda u+1         ; x = 0, 2, .. 254, and x + 1 at the same time
+        sta SQ2H,y
+        sta SQ2H+255,x
+        sta SQ1H,x
+        lda u
+        sta SQ2L,y
         sta SQ2L+255,x
         inc a
         sta SQ1L,x
-        lda u+1
-        sta SQ2H,y
-        sta SQ2H+255,x
-        adc #0          ; the carry is always clear here
-        sta SQ1H,x
-        lda SQ1L,x
         bne @nc
         inc SQ1H,x
-@nc:    jsr step
+@nc:    lda u           ; q(x + 1) = q(x) + x / 2
+        adc v
+        sta u
+        bcc @same
+        inc u+1
+        clc
+@same:  inx
+        txa             ; every second time v grows
+        lsr a
+        bcc @even
+        inc v
+@even:  clc
         dey
-        inx
+        txa
         bne @low
 @high:  lda u           ; x = 256 .. 511
-        clc
         adc #1
         sta SQ1L+256,x
         lda u+1
         adc #0
         sta SQ1H+256,x
-        jsr step
-        inx
+        lda u
+        adc v
+        sta u
+        bcc @same2
+        inc u+1
+@same2: inx
+        txa
+        lsr a
+        bcc @even2
+        inc v
+@even2: clc
+        txa
         bne @high
         ply
         plx
 @rts:   rts
-step:   txa             ; q(x + 1) = q(x) + (x + 1) / 2
-        lsr a
-        bcc @even
-        inc v
-@even:  clc
-        lda u
-        adc v
-        sta u
-        bcc @same
-        inc u+1
-@same:  clc             ; the next adc #0 adds nothing
-        rts
 
 ; T[x-1] = T[x] + A * FB[x] with its carries, for x below n
 row:    sta p1l
@@ -736,7 +745,7 @@ row:    sta p1l
 
 mul64i: jsr immx
         bra mul64
-mul64r: DS
+mul64r: jsr ds
 mul64:  jsr mul
         ldx t0
         .repeat 8, k
@@ -746,7 +755,7 @@ mul64:  jsr mul
         jmp next
 mul32i: jsr immx
         bra mul32
-mul32r: DS
+mul32r: jsr ds
 mul32:  jsr mul
         ldx t0
         .repeat 4, k
@@ -754,8 +763,7 @@ mul32:  jsr mul
         sta R+16*k,x
         .endrepeat
         jmp sign4
-mul:    jsr squares     ; OUT = register x times register y, the lower 64 bits
-        stx t0
+mul:    stx t0          ; OUT = register x times register y, the lower 64 bits
         .repeat 8, k
         lda R+16*k,x
         sta FB+k
@@ -763,23 +771,38 @@ mul:    jsr squares     ; OUT = register x times register y, the lower 64 bits
         lda R+16*k,y
         sta FA+k
         .endrepeat
-        ldx #8          ; i = bytes of the factor that are not 0
+        ldx #8          ; only the bytes of both that are not 0
+@other: dex
+        bmi @zero
+        lda FB,x
+        beq @other
+        inx
+        cpx #8
+        bcs @eight
+        inx             ; one more, for the carry
+@eight: stx n
+        ldx #8
 @top:   dex
         bmi @zero
         lda FA,x
         beq @top
         stx size
         stz i
-        lda #8
-        sta n
+        lda ready       ; the squares are only worth their 30,000 cycles when somebody has made them already
+        beq bitwise
 @rows:  ldx i
         lda FA,x
         jsr row
         ldx i
         lda T-1
         sta OUT,x
+        txa             ; nothing above 64 bits
+        clc
+        adc n
+        cmp #8
+        bcc @fits
         dec n
-        cpx size
+@fits:  cpx size
         inx
         stx i
         bcc @rows
@@ -796,6 +819,46 @@ mul:    jsr squares     ; OUT = register x times register y, the lower 64 bits
         dex
         bpl @z
 @rts:   rts
+
+bitwise: ldy size       ; the shorter one is the factor
+        cpy n
+        bcc @byte
+        ldx #7
+@swap:  lda FA,x
+        ldy FB,x
+        sta FB,x
+        tya
+        sta FA,x
+        dex
+        bpl @swap
+        ldy n
+        dey
+        dey
+@byte:  lda FA,y        ; T = T * 2, and + FB where the factor has a bit
+        sta lo
+        ldx #8
+@bit:   asl T
+        .repeat 7, k
+        rol T+1+k
+        .endrepeat
+        asl lo
+        bcc @no
+        clc
+        .repeat 8, k
+        lda T+k
+        adc FB+k
+        sta T+k
+        .endrepeat
+@no:    dex
+        bne @bit
+        dey
+        bpl @byte
+        ldx #7
+@copy:  lda T,x
+        sta OUT,x
+        dex
+        bpl @copy
+        rts
 
 ; ---------------------------------------------------------------- division: T = dividend and quotient, T+8 = remainder, T+16 = divisor
 .macro DIVIDE c
@@ -831,25 +894,25 @@ some:   .repeat c, k
 .endmacro
 div64i: jsr immx
         bra div64
-div64r: DS
+div64r: jsr ds
 div64:  DIVIDE 8
         jsr divide
         BACK8 T
 mod64i: jsr immx
         bra mod64
-mod64r: DS
+mod64r: jsr ds
 mod64:  DIVIDE 8
         jsr divide
         BACK8 T+8
 div32i: jsr immx
         bra div32
-div32r: DS
+div32r: jsr ds
 div32:  DIVIDE 4
         jsr div4
         BACK4 T
 mod32i: jsr immx
         bra mod32
-mod32r: DS
+mod32r: jsr ds
 mod32:  DIVIDE 4
         jsr div4
         BACK4 T+8
@@ -866,19 +929,31 @@ divide: stx t0
         stz T+8+k
         .endrepeat
         ldy #64
-@skip:  lda T+7         ; bytes of zero in front cost little
-        bne @bits
-        .repeat 7, k
-        lda T+6-k
-        sta T+7-k
+@skip:  lda T+7         ; bytes of zero in front of the dividend cost little
+        bne @first
+        jsr @byte
+        bne @skip
+@rts:   rts
+@byte:  .repeat 15, k
+        lda T+14-k
+        sta T+15-k
         .endrepeat
         stz T
         tya
         sec
         sbc #8
         tay
-        bne @skip
         rts
+@first: ldx #7          ; and as many bytes as the divisor has, less one, are still smaller than it
+@len:   lda T+16,x
+        bne @move
+        dex
+        bra @len
+@more:  jsr @byte
+        beq @rts
+        dex
+@move:  txa
+        bne @more
 @bits:  lda T+20
         ora T+21
         ora T+22
@@ -1061,7 +1136,7 @@ stay2:  jmp next
 take2:  jmp take
 jset64i: jsr immx
         bra jset64
-jset64r: DS
+jset64r: jsr ds
 jset64: TEST 8
 jgt64i: jsr immx
         bra jgt64
@@ -1081,72 +1156,72 @@ jle64r: DS
 jle64:  UNSIGNED 8, y, x, bcs
 jsgt64i: jsr immx
         bra jsgt64
-jsgt64r: DS
+jsgt64r: jsr ds
 jsgt64: SIGNED 8, y, x, bcs
 jsge64i: jsr immx
         bra jsge64
-jsge64r: DS
+jsge64r: jsr ds
 jsge64: SIGNED 8, x, y, bcc
 jslt64i: jsr immx
         bra jslt64
-jslt64r: DS
+jslt64r: jsr ds
 jslt64: SIGNED 8, x, y, bcs
 jsle64i: jsr immx
         bra jsle64
-jsle64r: DS
+jsle64r: jsr ds
 jsle64: SIGNED 8, y, x, bcc
 
 jeq32i: jsr immx
         bra jeq32
-jeq32r: DS
+jeq32r: jsr ds
 jeq32:  EQ 4, stay3
 take3:  jmp take
 jne32i: jsr immx
         bra jne32
-jne32r: DS
+jne32r: jsr ds
 jne32:  EQ 4, take3
 stay3:  jmp next
 jset32i: jsr immx
         bra jset32
-jset32r: DS
+jset32r: jsr ds
 jset32: TEST 4
 jgt32i: jsr immx
         bra jgt32
-jgt32r: DS
+jgt32r: jsr ds
 jgt32:  UNSIGNED 4, y, x, bcc
 jge32i: jsr immx
         bra jge32
-jge32r: DS
+jge32r: jsr ds
 jge32:  UNSIGNED 4, x, y, bcs
 jlt32i: jsr immx
         bra jlt32
-jlt32r: DS
+jlt32r: jsr ds
 jlt32:  UNSIGNED 4, x, y, bcc
 jle32i: jsr immx
         bra jle32
-jle32r: DS
+jle32r: jsr ds
 jle32:  UNSIGNED 4, y, x, bcs
 jsgt32i: jsr immx
         bra jsgt32
-jsgt32r: DS
+jsgt32r: jsr ds
 jsgt32: SIGNED 4, y, x, bcs
 jsge32i: jsr immx
         bra jsge32
-jsge32r: DS
+jsge32r: jsr ds
 jsge32: SIGNED 4, x, y, bcc
 jslt32i: jsr immx
         bra jslt32
-jslt32r: DS
+jslt32r: jsr ds
 jslt32: SIGNED 4, x, y, bcs
 jsle32i: jsr immx
         bra jsle32
-jsle32r: DS
+jsle32r: jsr ds
 jsle32: SIGNED 4, y, x, bcc
 
 ; ---------------------------------------------------------------- memory
 ; The fast way: X = the register with the address. Everything unusual goes to `slow`, which starts again and is right in every case.
-.macro ADDRESS c, slow
-        .local away, carry, fine
+.macro ADDRESS c
+        .local away, carry, fine, there
         ldy #2
         clc
         lda (pc),y
@@ -1176,7 +1251,7 @@ fine:   lda R+48,x
         asl a
         ora R+32,x
         tay
-        lda region,y
+        lda REGION,y
         beq away
         sta tp+1
         .if c > 1
@@ -1187,8 +1262,9 @@ fine:   lda R+48,x
         ldy ea1
         lda (tp),y
         cmp #3
-        bcc away
-        sta ea+1
+        bcs there
+        jsr special
+there:  sta ea+1
 .endmacro
 .macro BASESRC          ; X = source
         ldy #1
@@ -1217,56 +1293,121 @@ fine:   lda R+48,x
         sta (ea),y
         .endrepeat
 .endmacro
+where:  ADDRESS 8       ; the same as a subroutine
+        rts
+special: cmp #1         ; A = what the page table says: 0, 1 or 2
+        bcc @new
+        beq slow
+        lda ea
+        clc
+        adc #7
+        bcs slow
+        cmp inlim
+        bcs slow
+        lda lastpg
+        rts
+@new:   jsr newpage
+        sta (tp),y
+        rts
+slow:   ldx #$ff
+        txs
+        lda (pc)
+        and #3
+        dec a
+        beq slowly
+        DST
+        jmp slowstore
+slowly: BASESRC
+        jmp slowload
 ldx8:   BASESRC
-        ADDRESS 8, slowload
+        ADDRESS 8
         DST
         FETCH 8
         jmp next
 ldx4:   BASESRC
-        ADDRESS 4, slowload
+        jsr where
         DST
         FETCH 4
         jmp zero4
 ldx2:   BASESRC
-        ADDRESS 2, slowload
+        jsr where
         DST
         FETCH 2
 zero6:  stz R+32,x
         stz R+48,x
         jmp zero4
 ldx1:   BASESRC
-        ADDRESS 1, slowload
+        ADDRESS 1
         DST
         lda (ea)
         sta R,x
         stz R+16,x
         bra zero6
 stx8:   DST
-        ADDRESS 8, slowstore
+        ADDRESS 8
         BASESRC
         KEEP 8
         jmp next
 stx4:   DST
-        ADDRESS 4, slowstore
+        jsr where
         BASESRC
         KEEP 4
         jmp next
 stx2:   DST
-        ADDRESS 2, slowstore
+        jsr where
         BASESRC
         KEEP 2
         jmp next
 stx1:   DST
-        ADDRESS 1, slowstore
+        jsr where
         BASESRC
         lda R,x
         sta (ea)
         jmp next
-st8:
-st4:
-st2:
+st8:    DST
+        jsr where
+        jsr four
+        SEXT
+        ldy #4
+@sign:  sta (ea),y
+        iny
+        cpy #8
+        bcc @sign
+        jmp next
+st4:    DST
+        jsr where
+        jsr four
+        jmp next
+st2:    DST
+        jsr where
+        jsr two
+        jmp next
 st1:    DST
-        jmp slowstore
+        jsr where
+        ldy #4
+        lda (pc),y
+        sta (ea)
+        jmp next
+four:   ldy #6
+        lda (pc),y
+        ldy #2
+        sta (ea),y
+        ldy #7
+        lda (pc),y
+        ldy #3
+        sta (ea),y
+        pha
+        jsr two
+        pla
+        rts
+two:    ldy #4
+        lda (pc),y
+        sta (ea)
+        iny
+        lda (pc),y
+        ldy #1
+        sta (ea),y
+        rts
 
 ; the full 64-bit address of the instruction into e; X = the register with the address
 address: ldy #3
@@ -1314,8 +1455,8 @@ find:   lda e+3
         asl a
         ora e+2
         tay
-        lda region,y
-        beq @bad
+        lda REGION,y
+        beq @table
         sta tp+1
         ldy e+1
         lda (tp),y
@@ -1332,32 +1473,51 @@ find:   lda e+3
         jsr newpage
         sta (tp),y
         bra @found
+@table: cpy #9          ; frames 16 to 63 and the heap get their page tables here
+        bcc @bad
+        cpy #13
+        bcs @bad
+        phx
+        tya
+        tax
+        sbc #5          ; 9 to 12 become 3 to 6: the carry is clear
+        sta REGION,x
+        sta tp+1
+        ldy #0
+        tya
+@clear: sta (tp),y
+        iny
+        bne @clear
+        cpx #12
+        bne @done
+        inc a
+        ldy #128
+@half:  sta (tp),y
+        iny
+        bne @half
+@done:  plx
+        bra find
 @last:  lda e
         cmp inlim
         bcs @bad
         lda lastpg
         bra @found
-region: .byte 0, 0, 0, 0, 0, 0, 0, 0, >PTSTACK, >PTSTACK+1, >PTSTACK+2, >PTSTACK+3
-        .byte >PTHEAP, 0, 0, 0, >PTINPUT, >PTINPUT+1, >PTINPUT+2, >PTINPUT+3
+regions: .byte 0, 0, 0, 0, 0, 0, 0, 0, >PTSTACK, 0, 0, 0, 0, 0, 0, 0, >PTINPUT, >PTINPUT+1, >PTINPUT+2, >PTINPUT+3
 
 newpage: lda nextpg     ; A = a page of zeros; X and Y stay
         cmp #POOLEND
         bcs @full
         inc nextpg
         phy
+        sta zp+1
         pha
-        sta ea+1
-        stz ea
         lda #0
-        ldy #127
-@half:  sta (ea),y
-        dey
-        bpl @half
-        smb7 ea
-        ldy #127
-@rest:  sta (ea),y
-        dey
-        bpl @rest
+        ldy #0
+@clear: .repeat 8, k
+        sta (zp),y
+        iny
+        .endrepeat
+        bne @clear
         pla
         ply
         rts
@@ -1464,27 +1624,20 @@ exit:   lda depth
         bne @back
         jmp finish
 @back:  dec depth
-        jsr frame
-        ldx #0
-        ldy #0
-@copy:  .repeat 4, k
-        lda (fp),y
-        sta R+6+k,x
-        iny
+        ldx depth
+        .repeat 4, j
+        .repeat 8, k
+        lda SAVED+64*(8*j+k),x
+        sta R+6+j+16*k
         .endrepeat
-        txa
-        clc
-        adc #16
-        tax
-        bpl @copy
+        .endrepeat
         lda R+16+10
         sec
         sbc #$10
         sta R+16+10
         bcs @same
         dec R+32+10
-@same:  ldx depth
-        lda RETLO,x
+@same:  lda RETLO,x
         sta pc
         lda RETHI,x
         sta pc+1
@@ -1494,19 +1647,12 @@ push:   ldx depth
         sta RETLO,x
         lda pc+1
         sta RETHI,x
-        jsr frame
-        ldx #0
-        ldy #0
-@copy:  .repeat 4, k
-        lda R+6+k,x
-        sta (fp),y
-        iny
+        .repeat 4, j
+        .repeat 8, k
+        lda R+6+j+16*k
+        sta SAVED+64*(8*j+k),x
         .endrepeat
-        txa
-        clc
-        adc #16
-        tax
-        bpl @copy
+        .endrepeat
         inc depth
         lda depth
         cmp #64
@@ -1518,25 +1664,6 @@ push:   ldx depth
         inc R+32+10
 @rts:   rts
 @deep:  jmp toodeep
-frame:  lda depth       ; fp = 32 bytes for the registers r6 to r9 of this depth
-        lsr a
-        lsr a
-        lsr a
-        tax
-        lda FPAGE,x
-        bne @there
-        jsr newpage
-        sta FPAGE,x
-@there: sta fp+1
-        lda depth
-        and #7
-        asl a
-        asl a
-        asl a
-        asl a
-        asl a
-        sta fp
-        rts
 
 ; ---------------------------------------------------------------- calls of the runtime
 syscall: ldx #0         ; which one: the instruction carries a hash of the name

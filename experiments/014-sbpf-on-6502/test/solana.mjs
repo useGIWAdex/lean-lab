@@ -14,7 +14,7 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".json") && (!only.
     if (c.after && r.status === 1) b.accounts().forEach((a, i) => { if (!a) return; const w = c.after[i]; if (a.lamports !== w.lamports || !same(a.data, w.data) || !same(a.owner, w.owner)) no.push(`account ${i} differs`); });
     if (no.length) { bad++; wrong++; if (wrong < 6) console.log(`  ${j.name} call ${c.n} (transaction ${c.tx}): ${no.join("; ")}`); } else (c.ok ? cyc.ok : cyc.no).push(r.cycles); pages = Math.max(pages, r.pages); all.push({ set: j.name, n: c.n, ok: c.ok, used: r.used, cycles: r.cycles, pages: r.pages });
   }
-  table.push({ name: prog[j.cases[0].so].name, set: j.name, refused: cyc.no.length, accepted: cyc.ok.length, wrong, other, pages }); console.log(`${j.name}: ${cyc.no.length} refused and ${cyc.ok.length} accepted calls are the same on the 6502, ${wrong} are not; ${other} call another program; at most ${pages} of 105 pages of RAM` + (blind ? `; ${blind} without accounts to compare` : ""));
+  table.push({ name: prog[j.cases[0].so].name, set: j.name, refused: cyc.no.length, accepted: cyc.ok.length, wrong, other, pages }); console.log(`${j.name}: ${cyc.no.length} refused and ${cyc.ok.length} accepted calls are the same on the 6502, ${wrong} are not; ${other} call another program; at most ${pages} of 97 pages of RAM` + (blind ? `; ${blind} without accounts to compare` : ""));
 }
 const t = (Date.now() - start) / 1000, total = all.reduce((s, x) => s + x.cycles, 0); console.log(`${all.length} calls, ${total} cycles in ${t.toFixed(0)} s`);
 if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify(all)); process.exit(bad ? 1 : 0);
