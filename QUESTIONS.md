@@ -8,7 +8,8 @@
 
 **For later experiments**
 
-- What has to be true of an outside pool, its program and its upgrade key included, before a coin may move there?
+- What has to be true of somebody else's pool, its program and its upgrade key included, before a coin may move there? For a pool of our own we have it: [009](experiments/009-pool).
+- Can one instruction move a curve to its pool, so that nobody chooses the amounts?
 - How large can a program get before the proofs take too long to check?
 
 **Answered**
@@ -19,4 +20,4 @@
 - Can we prove the whole program, from the entrypoint, and not only its arithmetic? Yes: [001](experiments/001-launchpad) and [002](experiments/002-lock).
 - What must be assumed about the token program for that? It is written down in Lean. See "Assumed" in both notes.
 - Can a lock prove that nobody, its author included, can open it early? Yes: [002](experiments/002-lock).
-- Can a coin move to an outside pool without breaking "holders can always sell"? It keeps that promise, but a weaker one: [003](experiments/003-graduation).
+- Can a coin move to an outside pool without breaking "holders can always sell"? It keeps that promise, but a weaker one: [003](experiments/003-graduation) for the rules, [009](experiments/009-pool) for a whole program.
