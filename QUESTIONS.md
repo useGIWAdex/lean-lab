@@ -2,7 +2,7 @@
 
 **About the programs we have**
 
-- Can we prove that the launchpad accepts every honest fee payout too? For a launch, a buy and a sale we have it.
+- Can we prove that the launchpad accepts every honest fee payout too? For a launch, a buy and a sale we have it. In [011](experiments/011-promises) the same is open for the coins that a creator holds back.
 - Can we prove that the vault's address belongs to its curve or lock right after it is made? For the vesting lock we have it. In 001 and 002 the programs check it, and the theorems don't restate it.
 - Can the read-bounds check of `lean-svm build --certify` find a certificate for 001 and 002?
 
@@ -14,6 +14,7 @@
 
 **Answered**
 
+- Can one proof cover every choice that a creator makes at a launch? Yes, if the choices are part of the theorem: [011](experiments/011-promises).
 - Can one instruction turn a curve into its pool, so that nobody chooses the amounts? Yes, and no money has to move: [010](experiments/010-graduation-in-place).
 - Can an honest owner always get their coins out? Yes, unless the coin's issuer freezes them: [002](experiments/002-lock), [004](experiments/004-vesting) and [008](experiments/008-vault).
 - What does it cost to prove that a program accepts an honest request, and not only what it does when it accepts? About 480 lines for a sale, 1,040 for a buy and 620 for a launch: [001](experiments/001-launchpad).
