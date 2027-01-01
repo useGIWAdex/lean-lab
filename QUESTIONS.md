@@ -14,6 +14,7 @@
 
 **Answered**
 
+- Do our programs do the same in an engine that somebody else wrote? Yes, in all the transactions of our tests: [012](experiments/012-second-engine).
 - Can one proof cover every choice that a creator makes at a launch? Yes, if the choices are part of the theorem: [011](experiments/011-promises).
 - Can one instruction turn a curve into its pool, so that nobody chooses the amounts? Yes, and no money has to move: [010](experiments/010-graduation-in-place).
 - Can an honest owner always get their coins out? Yes, unless the coin's issuer freezes them: [002](experiments/002-lock), [004](experiments/004-vesting) and [008](experiments/008-vault).

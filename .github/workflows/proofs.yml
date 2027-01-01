@@ -426,3 +426,15 @@ jobs:
         run: |
           npm ci
           CLASSIC=1 node test/lock.mjs ../005-classic/build/lock-v0.so
+
+  second-engine:
+    name: 012 second engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every transaction of our tests in both engines
+        run: experiments/012-second-engine/run.sh
