@@ -8,3 +8,7 @@ name = "Ore"
 [[lean_exe]]
 name = "compare"
 root = "Compare"
+
+[[lean_exe]]
+name = "compareflow"
+root = "CompareFlow"
