@@ -2,7 +2,7 @@
 
 **Question.** The 6502 is an 8-bit processor from 1975. Can it run our Solana programs, with the same results and the same compute units as Solana's engine?
 
-**Short answer.** Yes, in a simulator, up to the point where a program calls another one. The board we simulate has 32 KiB of RAM and 32 KiB of ROM, and both the interpreter and the program fit. All 7,930 recorded calls of our seven programs are the same as in Solana's interpreter until they end or call another program. 4,517 of them never call one. Half of these take less than 0.12 seconds at 380 kHz. Deriving an address takes about 1.7 seconds.
+**Short answer.** Yes, in a simulator, up to the point where a program calls another one. The board we simulate has 32 KiB of RAM and 32 KiB of ROM, and both the interpreter and the program fit. All 7,930 recorded calls of our seven programs are the same as in Solana's interpreter until they end or call another program. 4,594 of them never call one. Half of these take less than 0.12 seconds at 380 kHz. Deriving an address takes about 1.7 seconds.
 
 Nothing was built. The chip is a program in JavaScript that counts its cycles.
 
@@ -94,7 +94,7 @@ These are averages over every third recorded call ([`tools/cycles.mjs`](tools/cy
 ## What did not work at first
 
 - Three calls were different. The mistake was in what we put into RAM: the runtime makes some accounts read-only, whatever the transaction says, and we had not done that.
-- Multiplication with a table of squares is fast, but making the table takes 30,000 cycles, and most calls multiply only a few times. Now the plain way is used, and the table is made only for the curve. After that and some smaller changes, the 4,517 calls needed 327 million cycles and not 473 million.
+- Multiplication with a table of squares is fast, but making the table takes 30,000 cycles, and most calls multiply only a few times. Now the plain way is used, and the table is made only for the curve. After that and some smaller changes, the 4,594 calls needed 327 million cycles and not 473 million.
 
 ## What this doesn't say
 
