@@ -95,8 +95,9 @@ There is no `sorry`. The theorems depend only on `propext`, `Classical.choice` a
 - the day of a patient creator, with dips, clocks that jump, and a buy, claim and sale in one transaction
 - buying all that is left, graduating and selling back. It loses money each time.
 - other attacks: launches with choices that aren't allowed, waiting coins too early or for somebody else, a fake clock, a second graduation, a wrong vault, the same account given twice. All are refused.
+- one thing wrong at a time: an instruction that goes through is changed in one place, such as another vault, a program that says yes to everything in place of the token program, or a limit that is off by one unit. All are refused.
 
-8,719 checks, 0 wrong. The program is 22,824 bytes. A buy takes 3,177 to 3,583 compute units, a sale 1,910 to 2,448 and a graduation 268 to 720, the calls to other programs included.
+8,821 checks, 0 wrong. The program is 22,824 bytes. A buy takes 3,177 to 3,583 compute units, a sale 1,910 to 2,448 and a graduation 268 to 720, the calls to other programs included.
 
 ## On the test network
 
@@ -151,6 +152,26 @@ On January 1, 2027 [`client/devnet.mjs`](client/devnet.mjs) ran three coins on S
 A launch with a fee of 2.01 % was [refused](https://explorer.solana.com/tx/LCieJJgdwrkmLgs3BpeoJwrE1mrYdKV4qJKtAmbT61Wt2UetXd4ZdvGZaixgoJme6CZ8CC9E4V5q4TFZi6o9jCW?cluster=devnet) too.
 
 The payout after a good day ran only in our tests.
+
+## Broken on purpose
+
+Who would notice if we made a mistake? We changed the program in 185 ways, one at a time. 123 changes take out one check. The other 62 put in a mistake, such as one lamport too much for a seller, a day of 23 hours, or the platform's fees for the creator. Then we ran the tests and the proofs again.
+
+| Who noticed | First run | Now |
+| --- | --- | --- |
+| The proofs and the tests | 94 | 147 |
+| Only the proofs | 84 | 31 |
+| The proofs, and lean-svm's compiler refused to build it | 7 | 7 |
+| Only the tests, or nobody | 0 | 0 |
+
+"The proofs noticed" means that a proof no longer compiles. It doesn't always mean that the changed program would break a promise.
+
+"Now" is after 102 more checks. The program didn't change. The first run showed that our tests were weaker than our proofs:
+
+- **11 of the 62 mistakes got past the tests.** Most were off by one: a graduation one step too early, or one unit more than the curve may sell. Now the tests notice all 62.
+- **Some attacks were refused for the wrong reason.** We had tested that nobody else can take the creator's waiting coins, but only before the date, when nobody can. Without the check on the owner, that test still passed. Now it is also tried after the date.
+
+The 31 that only the proofs notice each take out one check, and every attack in our tests is still refused without it. Solana asks for a signature itself, for example, or another check refuses the same transaction. We keep all 31.
 
 ## Not proved
 
