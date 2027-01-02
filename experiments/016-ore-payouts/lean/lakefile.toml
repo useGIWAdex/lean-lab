@@ -12,3 +12,7 @@ root = "Compare"
 [[lean_exe]]
 name = "compareflow"
 root = "CompareFlow"
+
+[[lean_exe]]
+name = "comparegems"
+root = "CompareGems"
