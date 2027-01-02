@@ -42,6 +42,7 @@ for (const file of fs.readdirSync(from).filter((f) => !f.endsWith(".log")).sort(
     if (op === 1) { const a = key.decode(b.subarray(0, 32)); svm.addProgram(a, b.subarray(32)); programs[a] = crypto.createHash("sha256").update(b.subarray(32)).digest("hex"); }
     else if (op === 2) svm.airdrop(key.decode(b.subarray(0, 32)), K.lamports(b.readBigUInt64LE(32)));
     else if (op === 3) { const c = svm.getClock(); c.slot = b.readBigUInt64LE(0); c.epochStartTimestamp = b.readBigInt64LE(8); c.epoch = b.readBigUInt64LE(16); c.leaderScheduleEpoch = b.readBigUInt64LE(24); c.unixTimestamp = b.readBigInt64LE(32); svm.setClock(c); clock = c; }
+    else if (op === 5) svm.setAccount({ address: key.decode(b.subarray(0, 32)), programAddress: key.decode(b.subarray(32, 64)), lamports: K.lamports(b.readBigUInt64LE(64)), executable: b[72] === 1, data: Uint8Array.from(b.subarray(73)), space: BigInt(b.length - 73) });
     else if (op === 4) {
       txs++; const ok = b[0] === 1, units = b.readBigInt64LE(1), tx = txd.decode(b.subarray(9)), msg = md.decode(tx.messageBytes), keys = msg.staticAccounts;
       const ours = msg.instructions.map((x, i) => [x, i]).filter(([x]) => programs[keys[x.programAddressIndex]]);

@@ -7,4 +7,6 @@ const wrap = (name, f) => { const old = P[name]; P[name] = function (...a) { con
 wrap("addProgram", ([id, so]) => put(1, key.encode(id), so)); wrap("airdrop", ([to, n]) => put(2, key.encode(to), num(n)));
 wrap("setClock", ([c]) => put(3, num(c.slot), num(c.epochStartTimestamp), num(c.epoch), num(c.leaderScheduleEpoch), num(c.unixTimestamp)));
 wrap("sendTransaction", ([t], r) => { const bad = r instanceof FailedTransactionMetadata, m = bad ? r.meta() : r; put(4, Buffer.of(bad ? 0 : 1), num(m.computeUnitsConsumed()), tx.encode(t)); });
-for (const n of ["setAccount", "warpToSlot", "setProgramData", "withSigverify"]) if (P[n]) { const old = P[n]; P[n] = function () { throw new Error("not recorded: " + n); }; void old; }
+// An account that a test writes straight into the engine. Both engines get the same one.
+wrap("setAccount", ([a]) => put(5, key.encode(a.address), key.encode(a.programAddress), num(a.lamports), Buffer.of(a.executable ? 1 : 0), Buffer.from(a.data)));
+for (const n of ["warpToSlot", "setProgramData", "withSigverify"]) if (P[n]) { const old = P[n]; P[n] = function () { throw new Error("not recorded: " + n); }; void old; }

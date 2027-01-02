@@ -2,7 +2,7 @@
 
 **Question.** The 6502 is an 8-bit processor from 1975. Can it run our Solana programs, with the same results and the same compute units as Solana's engine?
 
-**Short answer.** Yes, in a simulator, up to the point where a program calls another one. The board we simulate has 32 KiB of RAM and 32 KiB of ROM, and both the interpreter and the program fit. All 7,833 recorded calls of our seven programs are the same as in Solana's interpreter until they end or call another program. 4,517 of them never call one. Half of these take less than 0.12 seconds at 380 kHz. Deriving an address takes about 1.7 seconds.
+**Short answer.** Yes, in a simulator, up to the point where a program calls another one. The board we simulate has 32 KiB of RAM and 32 KiB of ROM, and both the interpreter and the program fit. All 7,930 recorded calls of our seven programs are the same as in Solana's interpreter until they end or call another program. 4,517 of them never call one. Half of these take less than 0.12 seconds at 380 kHz. Deriving an address takes about 1.7 seconds.
 
 Nothing was built. The chip is a program in JavaScript that counts its cycles.
 
@@ -48,8 +48,8 @@ The recordings are the tests of our seven programs, made with [`record.mjs`](../
 | [008](../008-vault) vault | 249 | 143 | 0 | 31 ms | 177 ms | 1.94 s |
 | [009](../009-pool) pool | 151 | 27 | 0 | 27 ms | 146 ms | 1.95 s |
 | [010](../010-graduation-in-place) graduation in place | 858 | 88 | 0 | 29 ms | 88 ms | 1.94 s |
-| [011](../011-promises) promises | 2,170 | 305 | 0 | 29 ms | 109 ms | 2.10 s |
-| Together | 3,909 | 608 | 0 | 27 ms | 111 ms | 2.10 s |
+| [011](../011-promises) promises | 2,236 | 316 | 0 | 29 ms | 111 ms | 2.10 s |
+| Together | 3,975 | 619 | 0 | 27 ms | 111 ms | 2.10 s |
 
 The times are for 380 kHz. At another clock:
 
@@ -63,7 +63,7 @@ The slowest calls are those that derive an address. The exact number changes a l
 
 In one accepted call of the vault, the runtime undid the whole transaction afterwards. There were no accounts to compare there, only the answer and the units.
 
-**All 7,833 calls**, against [solana-sbpf](https://github.com/anza-xyz/sbpf) 0.23.0, the interpreter in Solana's validators: 4,517 to their end and 3,316 up to the first call of another program. We compared the registers, the compute units and the whole memory. None was different.
+**All 7,930 calls**, against [solana-sbpf](https://github.com/anza-xyz/sbpf) 0.23.0, the interpreter in Solana's validators: 4,594 to their end and 3,336 up to the first call of another program. We compared the registers, the compute units and the whole memory. None was different.
 
 **Random programs**, against the same interpreter: 350,000 small programs with all kinds of instructions on the ROM as it is now. Many of them end in an error, such as a division by zero or an access outside the memory. None was different.
 
