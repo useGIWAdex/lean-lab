@@ -94,7 +94,7 @@ These are averages over every third recorded call ([`tools/cycles.mjs`](tools/cy
 ## What did not work at first
 
 - Three calls were different. The mistake was in what we put into RAM: the runtime makes some accounts read-only, whatever the transaction says, and we had not done that.
-- Multiplication with a table of squares is fast, but making the table takes 30,000 cycles, and most calls multiply only a few times. Now the plain way is used, and the table is made only for the curve. After that and some smaller changes, the 4,594 calls needed 327 million cycles and not 473 million.
+- Multiplication with a table of squares is fast, but making the table takes 30,000 cycles, and most calls multiply only a few times. Now the plain way is used, and the table is made only for the curve. After that and some smaller changes, the 4,517 calls needed 327 million cycles and not 473 million.
 
 ## What this doesn't say
 
