@@ -53,8 +53,9 @@ There is no `sorry`, and the theorems rest only on `propext`, `Classical.choice`
 - Everything that 002 tests, three times: for an SPL Token coin, for a plain Token-2022 coin, and for one shaped like pump.fun's.
 - Each extension that isn't allowed, one coin for each, and coins that can be frozen.
 - Every extension number from 1 to 40, damaged mints, wrong token programs, and vaults that don't fit.
+- Locks written by hand with one thing wrong at a time: no signature, another owner, another vault, an account listed twice, a program with almost the same address, a clock before 1970. A refused withdrawal must not even reach the token program.
 
-402 checks, 0 wrong. The program is 8,176 bytes. Compute units, for the whole transaction that creates a lock with its two accounts, and for a withdrawal:
+480 checks, 0 wrong. The program is 8,176 bytes. Compute units, for the whole transaction that creates a lock with its two accounts, and for a withdrawal:
 
 | Coin | Create | Withdraw |
 | --- | --- | --- |
@@ -62,12 +63,29 @@ There is no `sorry`, and the theorems rest only on `propext`, `Classical.choice`
 | Token-2022, plain | 5,787 | 5,419 |
 | Token-2022, like pump.fun's | 6,873 | 5,936 |
 
+## Broken on purpose
+
+Who would notice if we made a mistake? We changed the program in 87 ways, one at a time. 63 changes take out one check. The other 24 put in a mistake, such as opening one second early, allowing a transfer fee, or looking at the first extension only. Then we ran the tests and the proofs again.
+
+| Who noticed | Changes |
+| --- | --- |
+| The proofs and the tests | 66 |
+| Only the proofs | 16 |
+| Only the tests | 1 |
+| The proofs, and lean-svm's compiler refused to build it | 1 |
+| Neither | 3 |
+
+"The proofs noticed" means that a proof no longer compiles. It doesn't always mean that the changed lock could be opened early.
+
+The three that nobody noticed each take out a check in `create` that an account isn't listed twice, for the lock, the coin and the vault. The lock is the first account, and the first can't repeat an earlier one. For the other two, the theorems leave out transactions that list an account twice. The tests have such transactions, and another check refused them.
+
+The first round showed that our tests were weaker than our proofs: 36 changes were noticed by the proofs only. One of them let anybody move a date further away without the owner's signature. The program never had that mistake, but no test would have seen it. We added 78 checks. We also found that a few older checks could fail by chance, about once in 256 runs each, and corrected them.
+
 ## Not proved
 
 - **That the real token programs do what we assume.** lean-svm doesn't contain Solana's token programs. The two assumptions below are written in Lean, and we compared them with what Token-2022 does by reading and testing, not by proof.
 - **That a withdrawal fits the network's compute limit.** The theorem is about what the program does. The numbers above are from tests.
 - **The upgrade key.** Whoever can replace a program can replace its rules. The theorems are about this program only, so a real lock would need that key to be gone. The same is true of Token-2022, whose key Solana's developers hold.
-- **What the proofs would miss.** For 002 we broke the program on purpose in 56 ways. We haven't done that here.
 
 ## Assumed
 
