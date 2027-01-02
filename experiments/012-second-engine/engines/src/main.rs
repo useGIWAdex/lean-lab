@@ -64,6 +64,10 @@ fn run(file: &str, mode: JitMode, name: &str) -> usize {
                     if !same && !x.as_ref().is_some_and(|x| x.executable) && !k.to_string().starts_with("Sysvar") { say("account", format!("{k} {:?} {:?}", x.map(|x| (x.lamports, x.data.len(), x.owner)), y.map(|y| (y.lamports, y.data.len(), y.owner)))); }
                 }
             }
+            5 => {
+                let x = solana_account::Account { lamports: num(&b[64..], 0), data: b[73..].to_vec(), owner: key(&b[32..]), executable: b[72] == 1, rent_epoch: u64::MAX };
+                a.set_account(key(b), x.clone().into()).expect("agave takes the account"); j.set_account(key(b), x.into()).expect("the jit takes the account");
+            }
             _ => panic!("step {op}"),
         }
     }

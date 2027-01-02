@@ -1,0 +1,10 @@
+name = "ore"
+version = "0.1.0"
+defaultTargets = ["Ore", "compare"]
+
+[[lean_lib]]
+name = "Ore"
+
+[[lean_exe]]
+name = "compare"
+root = "Compare"

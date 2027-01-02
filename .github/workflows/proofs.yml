@@ -453,6 +453,22 @@ jobs:
       - name: The chip, the ROM and every recorded call
         run: experiments/014-sbpf-on-6502/run.sh
 
+  ore-payouts:
+    name: 016 ORE payouts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The proofs, and every number against ORE's own code
+        run: experiments/016-ore-payouts/run.sh
+
   lock-for-real-coins:
     name: 015 lock for real coins
     needs: launchpad
