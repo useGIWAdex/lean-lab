@@ -1,5 +1,6 @@
 import Ore.Machine
 import Ore.FlowPromises
+import Ore.GemPromises
 
 #print axioms Ore.payouts_within_deposits
 #print axioms Ore.last_is_paid
@@ -18,3 +19,12 @@ import Ore.FlowPromises
 #print axioms Ore.round_within_deposits
 #print axioms Ore.a_day_to_collect
 #print axioms Ore.due_is_payout
+#print axioms Ore.ore_always_covered
+#print axioms Ore.nobody_is_left_out
+#print axioms Ore.claim_is_paid
+#print axioms Ore.fee_stays
+#print axioms Ore.fee_is_a_tenth
+#print axioms Ore.waiting_never_costs
+#print axioms Ore.prize_within_round
+#print axioms Ore.too_much_at_once
+#print axioms Ore.a_part_works

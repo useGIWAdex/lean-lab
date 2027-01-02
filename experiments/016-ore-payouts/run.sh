@@ -17,7 +17,7 @@ if grep -o '\[.*\]' "$work/axioms" | tr -d '[],' | tr ' ' '\n' | grep -vE '^(pro
 fi
 
 mkdir "$work/src"
-for f in api/src/state/round.rs program/src/{checkpoint,deploy,reset,close}.rs; do
+for f in api/src/state/round.rs api/src/state/miner.rs api/src/emissions.rs program/src/{checkpoint,deploy,reset,close,bury}.rs; do
   curl -sSfL "https://raw.githubusercontent.com/regolith-labs/ore/$commit/$f" -o "$work/src/$(basename $f)"
 done
 node "$here/test/extract.mjs" "$work/src" "$work/ore.rs"
@@ -47,3 +47,33 @@ rustc --edition 2021 -O -o "$work/twice" "$work/twice.rs"
 "$work/twice" 50 200 > "$work/twice-calls"
 if lake exe compareflow "$work/twice-calls" 2> "$work/said"; then echo "the comparison missed a second payment"; exit 1; fi
 echo "with a second payment it stops: $(cat "$work/said")"
+
+# The ORE: prizes, claims, the fee, donations and burns in any order, 200 calls a game. ORE's numbers with 48 bits after the
+# point come from the crate steel, and that one uses the crate fixed.
+mkdir -p "$work/gems/src"
+curl -sSfL https://static.crates.io/crates/steel/steel-4.0.9.crate | tar -xz -C "$work"
+cp "$work/steel-4.0.9/src/numeric.rs" "$work/src/"
+node "$here/test/gems.mjs" "$work/src" "$work/gems/src/main.rs"
+cat > "$work/gems/Cargo.toml" <<'TOML'
+[package]
+name = "gems"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+fixed = "=1.28.0"
+[profile.release]
+overflow-checks = true
+TOML
+cargo build --quiet --release --manifest-path "$work/gems/Cargo.toml"
+"$work/gems/target/release/gems" "$games" 200 > "$work/digs" 2> "$work/short"
+grep -x "0 claims that the treasury couldn't pay" "$work/short"
+tail -1 "$work/short"
+lake exe comparegems "$work/digs"
+
+# The same calls with a fee that goes to those who wait one unit short. The comparison has to notice.
+sed -i 's/Numeric::from_fraction(fee, treasury.total_unrefined)/Numeric::from_fraction(fee - 1, treasury.total_unrefined)/' "$work/gems/src/main.rs"
+if cmp -s "$work/gems/src/main.rs" <(node "$here/test/gems.mjs" "$work/src" /dev/stdout); then echo "nothing was changed"; exit 1; fi
+cargo build --quiet --release --manifest-path "$work/gems/Cargo.toml"
+"$work/gems/target/release/gems" 50 200 > "$work/wrong-digs" 2> /dev/null
+if lake exe comparegems "$work/wrong-digs" 2> "$work/said"; then echo "the comparison missed a wrong fee"; exit 1; fi
+echo "with a wrong fee it stops: $(cat "$work/said")"
